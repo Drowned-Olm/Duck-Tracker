@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1e1e2e">
+    <title>Дела и Итоги</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --bg: #121218;
+            --card: #1e1e28;
+            --input-bg: #2a2a38;
+            --border: #3a3a4a;
+            --text: #f0f0f5;
+            --muted: #8e8e9e;
+            --accent: #6c5ce7;
+            --accent-text: #ffffff;
+            --done: #00b894;
+            --done-text: #121218;
+            --danger: #ff7675;
+            --gold: #f4ce15;
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; padding-bottom: 80px; transition: background 0.25s, color 0.25s; overflow-x: hidden; max-width: 600px; margin: 0 auto; }
+        
+        /* Шапка с кнопками целей и настроек */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
+        .app-title { font-size: 19px; font-weight: 700; margin: 0; text-align: center; flex: 1; }
+        .icon-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); width: 42px; height: 42px; border-radius: 11px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; position: relative; }
+        .icon-btn:active { transform: scale(0.95); }
+        .badge-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
+
+        /* Основные вкладки */
+        .tabs { display: flex; background: var(--card); border-radius: 12px; padding: 4px; margin-bottom: 14px; border: 1px solid var(--border); gap: 4px; }
+        .tab { flex: 1; text-align: center; padding: 10px 4px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; transition: 0.2s; color: var(--muted); }
+        .tab.active { background: var(--accent); color: var(--accent-text); }
+        .tab.active.done-tab { background: var(--done); color: var(--done-text); }
+        .tab.active.timer-tab { background: var(--gold); color: #1e1e24; }
+
+        /* Подвкладки фильтра (На сегодня / Все) */
+        .sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+        .sub-tab { flex: 1; background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 8px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; transition: 0.2s; }
+        .sub-tab.active { border-color: var(--accent); color: var(--text); background: var(--input-bg); }
+
+        /* Карточки и формы */
+        .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 16px; border: 1px solid var(--border); }
+        input[type="text"], input[type="time"], input[type="date"], input[type="number"], select {
+            width: 100%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+            padding: 11px 12px; border-radius: 10px; margin-bottom: 10px; font-size: 15px; outline: none;
+        }
+        input:focus, select:focus { border-color: var(--accent); }
+        .row { display: flex; gap: 8px; }
+        .row > * { flex: 1; }
+        button.primary { width: 100%; background: var(--accent); color: var(--accent-text); border: none; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        button.primary.done-btn { background: var(--done); color: var(--done-text); }
+        button.secondary { background: var(--input-bg); color: var(--text); border: 1px solid var(--border); padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+        button.danger-outline { background: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 10px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; }
+
+        /* Чипсы выбора дней */
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .chip { background: var(--input-bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; user-select: none; }
+        .chip.selected { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+        /* Группы и элементы списка */
+        .group-header { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 16px 0 8px; padding-left: 2px; }
+        .item { background: var(--card); padding: 13px 14px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); border-left: 5px solid var(--accent); gap: 10px; }
+        .item.done-item { border-left-color: var(--done); }
+        .item-info { flex: 1; min-width: 0; }
+        .item-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; word-wrap: break-word; }
+        .item-meta { font-size: 12px; color: var(--muted); line-height: 1.4; }
+        .goal-tag { display: inline-block; background: var(--input-bg); border: 1px solid var(--border); color: var(--accent); font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; margin-top: 5px; }
+        .item-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+        .action-mini { background: var(--input-bg); border: 1px solid var(--border); color: var(--text); width: 32px; height: 32px; border-radius: 8px; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .check-btn { background: var(--done); border: none; color: var(--done-text); width: 34px; height: 34px; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .del-btn { background: none; border: none; color: var(--danger); font-size: 17px; cursor: pointer; padding: 4px 6px; }
+
+        /* Баннер пуш-уведомлений */
+        .notif-banner { background: var(--card); border: 1px solid var(--accent); padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .notif-banner button { background: var(--accent); border: none; color: var(--accent-text); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+
+        /* Таймер Помодоро и Уточка */
+        .duck-box { text-align: center; padding: 8px 0 14px; }
+        .duck-emoji { font-size: 68px; display: inline-block; line-height: 1.1; transition: transform 0.2s; user-select: none; }
+        .duck-working { animation: duckBounce 1.4s infinite ease-in-out; }
+        .duck-ringing { animation: duckShake 0.35s infinite ease-in-out; }
+        @keyframes duckBounce { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(4deg); } }
+        @keyframes duckShake { 0%, 100% { transform: rotate(-12deg) scale(1.08); } 50% { transform: rotate(12deg) scale(1.08); } }
+        
+        .timer-status { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent); margin-top: 6px; }
+        .timer-status.break-mode { color: var(--done); }
+        .timer-display { font-size: 50px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 6px 0; letter-spacing: 2px; }
+        .cycle-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
+        .cycle-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--input-bg); border: 1px solid var(--border); }
+        .cycle-dot.done { background: var(--done); border-color: var(--done); }
+        .cycle-dot.current { background: var(--accent); border-color: var(--accent); transform: scale(1.2); }
+
+        .timer-config-group { background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+        .timer-config-title { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+        .time-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .time-pair input { margin-bottom: 0; text-align: center; font-weight: 600; background: var(--card); }
+
+        .ring-alert { background: var(--gold); color: #18181f; padding: 14px; border-radius: 12px; text-align: center; margin-bottom: 12px; animation: pulseBg 1s infinite alternate; }
+        @keyframes pulseBg { from { opacity: 0.92; } to { opacity: 1; transform: scale(1.01); } }
+        .ring-alert-title { font-weight: 800; font-size: 16px; margin-bottom: 8px; }
+        .ring-alert button { background: #18181f; color: #ffffff; border: none; padding: 12px 20px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; width: 100%; }
+
+        /* Боковые меню (Drawers: слева Цели, справа Настройки) */
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); opacity: 0; pointer-events: none; transition: 0.25s; z-index: 90; }
+        .overlay.open { opacity: 1; pointer-events: auto; }
+        .drawer { position: fixed; top: 0; width: 325px; max-width: 88vw; height: 100%; background: var(--card); color: var(--text); padding: 18px 16px; transition: transform 0.28s ease; z-index: 100; overflow-y: auto; }
+        .drawer-right { right: 0; border-left: 1px solid var(--border); transform: translateX(100%); }
+        .drawer-left { left: 0; border-right: 1px solid var(--border); transform: translateX(-100%); }
+        .drawer.open { transform: translateX(0); }
+
+        .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+        .drawer-title { font-size: 18px; font-weight: 700; margin: 0; }
+        .close-btn { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; padding: 0 4px; }
+        .section-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 16px 0 10px; font-weight: 700; }
+
+        /* Карточки целей в левом меню */
+        .goal-card { background: var(--input-bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+        .goal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+        .goal-name { font-weight: 700; font-size: 15px; }
+        .goal-deadline { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+        .progress-track { width: 100%; height: 8px; background: var(--card); border-radius: 6px; overflow: hidden; margin-bottom: 8px; border: 1px solid var(--border); }
+        .progress-fill { height: 100%; background: var(--done); transition: width 0.3s ease; }
+        .goal-controls { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; }
+        .goal-step-btns { display: flex; gap: 4px; }
+        .goal-step-btns button { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+        /* Палитры и настройки */
+        .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .theme-card { background: var(--input-bg); border: 2px solid var(--border); border-radius: 10px; padding: 9px; cursor: pointer; text-align: left; transition: 0.2s; color: var(--text); }
+        .theme-card.active { border-color: var(--accent); }
+        .theme-swatches { display: flex; height: 16px; border-radius: 5px; overflow: hidden; margin-bottom: 6px; border: 1px solid rgba(128,128,128,0.25); }
+        .theme-swatches span { flex: 1; height: 100%; }
+        .theme-name { font-size: 12px; font-weight: 600; }
+        .color-row { display: flex; justify-content: space-between; align-items: center; background: var(--input-bg); padding: 7px 12px; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--border); }
+        .color-row span { font-size: 13px; }
+        .color-row input[type="color"] { border: none; width: 32px; height: 32px; background: none; cursor: pointer; padding: 0; }
+
+        /* Модальное окно редактирования задачи */
+        .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; z-index: 120; background: rgba(0,0,0,0.65); }
+        .modal.open { display: flex; }
+        .modal-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 400px; padding: 18px; max-height: 90vh; overflow-y: auto; }
+
+        /* Победная анимация с уточкой и конфетти */
+        .victory-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 200; }
+        .victory-overlay.open { opacity: 1; pointer-events: auto; }
+        .victory-card { background: var(--card); color: var(--text); border: 2px solid var(--accent); border-radius: 20px; padding: 28px 22px 22px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 14px 40px rgba(0,0,0,0.45); transform: scale(0.85); transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; z-index: 202; }
+        .victory-overlay.open .victory-card { transform: scale(1); }
+        
+        .duck-wrapper { position: relative; display: inline-block; margin-top: 12px; margin-bottom: 14px; }
+        .victory-duck { font-size: 76px; line-height: 1; display: inline-block; animation: victoryJump 0.8s infinite alternate ease-in-out; }
+        ..party-hat { position: absolute; top: -22px; left: 38%; transform: translateX(-50%) rotate(-15deg); line-height: 1; pointer-events: none; display: none; z-index: 2; }
+
+        .victory-card.goal-mode .party-hat { display: block; }
+        
+        @keyframes victoryJump { 0% { transform: translateY(0) rotate(-4deg); } 100% { transform: translateY(-10px) rotate(4deg); } }
+        
+        .victory-speech { background: var(--input-bg); color: var(--text); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; font-size: 15px; font-weight: 600; line-height: 1.45; margin-bottom: 18px; position: relative; word-wrap: break-word; }
+        .confetti-piece { position: fixed; top: -12px; width: 10px; height: 10px; border-radius: 2px; z-index: 201; pointer-events: none; animation: confettiFall linear forwards; }
+        @keyframes confettiFall { to { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
+        /* Полоска статистики продуктивности */
+        .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+        .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; text-align: center; }
+        .stat-val { font-size: 18px; font-weight: 800; color: var(--accent); line-height: 1.2; }
+        .stat-val.done-col { color: var(--done); }
+        .stat-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-top: 3px; letter-spacing: 0.4px; }
+
+    </style>
+</head>
+
+<body>
+
+    <!-- Шапка -->
+    <div class="header">
+        <button class="icon-btn" onclick="toggleGoalsDrawer(true)" id="goalsMenuBtn" title="Долгосрочные цели">
+            🎯<span class="badge-dot" id="goalsBadge" style="display:none;"></span>
+        </button>
+        <h1 class="app-title" data-i18n="appTitle">Дела и Итоги</h1>
+        <button class="icon-btn" onclick="toggleSettingsDrawer(true)" title="Настройки">⚙️</button>
+    </div>
+    <!-- Полоска статистики продуктивности -->
+    <div class="stats-bar">
+        <div class="stat-box">
+            <div class="stat-val done-col" id="statTodayCount">0</div>
+            <div class="stat-lbl" id="statTodayLbl">Сегодня</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-val" id="statStreakCount">0 🔥</div>
+            <div class="stat-lbl" id="statStreakLbl">Дней подряд</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-val" id="statTotalCount">0</div>
+            <div class="stat-lbl" id="statTotalLbl">Всего дел</div>
+        </div>
+    </div>
+
+    <!-- Баннер разрешения пушей -->
+    <div id="notifBanner" class="notif-banner" style="display:none;">
+        <span data-i18n="notifPrompt">Включить пуш-напоминания?</span>
+        <button onclick="requestNotif()" data-i18n="notifAllow">Разрешить</button>
+    </div>
+
+    <!-- Основные вкладки -->
+    <div class="tabs">
+        <div id="tabTodo" class="tab active" onclick="switchMode('todo')" data-i18n="tabTodo">📋 Сделать</div>
+        <div id="tabDone" class="tab" onclick="switchMode('done')" data-i18n="tabDone">✅ Сделано</div>
+        <div id="tabTimer" class="tab" onclick="switchMode('timer')" data-i18n="tabTimer">🦆 Таймер</div>
+    </div>
+
+    <!-- Блок списков дел -->
+    <div id="tasksSection">
+        <!-- Фильтр На сегодня / Все (только для вкладки Сделать) -->
+        <div id="todoFilterTabs" class="sub-tabs">
+            <div id="filterToday" class="sub-tab active" onclick="setTodoFilter('today')" data-i18n="filterToday">На сегодня</div>
+            <div id="filterAll" class="sub-tab" onclick="setTodoFilter('all')" data-i18n="filterAll">Все планы</div>
+        </div>
+
+        <div class="card">
+            <input type="text" id="taskInput" placeholder="Что нужно сделать?">
+            
+            <div id="todoOptions">
+                <div class="row">
+                    <select id="repeatType" onchange="renderRepeatDetails('repeatDetails', 'exactDate', 'yearlyDate', false)">
+                        <option value="once" data-i18n="repOnce">Один раз</option>
+                        <option value="daily" data-i18n="repDaily">Ежедневно</option>
+                        <option value="weekly" data-i18n="repWeekly">Еженедельно</option>
+                        <option value="monthly" data-i18n="repMonthly">Ежемесячно</option>
+                        <option value="yearly" data-i18n="repYearly">Ежегодно</option>
+                    </select>
+                    <input type="time" id="taskTime" value="09:00">
+                </div>
+                <div id="repeatDetails"></div>
+
+                <!-- Привязка к долгосрочной цели -->
+                <div class="row" style="align-items:center;">
+                    <select id="taskGoalSelect" style="flex:2;">
+                        <option value="" data-i18n="noGoalOption">Без привязки к цели</option>
+                    </select>
+                    <input type="number" id="taskGoalStep" value="5" min="1" max="100" title="Прирост цели (%)" style="flex:1;" placeholder="+%">
+                </div>
+            </div>
+
+            <button id="addBtn" class="primary" onclick="addItem()" data-i18n="btnAddTodo">Добавить в план</button>
+        </div>
+
+        <div id="listContainer"></div>
+    </div>
+
+    <!-- Блок таймера Помодоро с уточкой -->
+    <div id="timerSection" style="display:none;">
+        <div class="card">
+            <div class="duck-box">
+                <div id="duckEmoji" class="duck-emoji">🦆</div>
+                <div id="timerPhaseLabel" class="timer-status" data-i18n="timerReady">Готов к работе</div>
+                <div id="timerDisplay" class="timer-display">25:00</div>
+                <div id="cycleDots" class="cycle-dots"></div>
+            </div>
+
+            <!-- Выбор дела из списка для фокуса -->
+            <select id="timerTaskSelect" style="margin-bottom:12px;">
+                <option value="" data-i18n="timerNoTask">-- Выбрать дело из списка (необязательно) --</option>
+            </select>
+
+            <!-- Плашка реакции на звонок -->
+            <div id="ringAlertBox" class="ring-alert" style="display:none;">
+                <div id="ringAlertText" class="ring-alert-title">Кря! Время вышло!</div>
+                <button id="ringConfirmBtn" onclick="acknowledgeRing()">Начать отдых</button>
+            </div>
+
+            <!-- Предложение закрыть привязанную задачу после всех циклов -->
+            <div id="timerCompleteTaskBox" class="ring-alert" style="display:none; background: var(--done); color: var(--done-text);">
+                <div id="timerCompleteTaskText" class="ring-alert-title">Сессия завершена! Отметить дело выполненным?</div>
+                <div class="row">
+                    <button onclick="completeTimerTask()" style="background:#18181f; color:#fff;" data-i18n="yesDone">Да, сделано!</button>
+                    <button onclick="dismissTimerTaskBox()" style="background:rgba(0,0,0,0.2); color:#18181f;" data-i18n="laterBtn">Позже</button>
+                </div>
+            </div>
+
+            <!-- Настройки времени: минуты и секунды -->
+            <div id="timerConfigBox">
+                <div class="timer-config-group">
+                    <div class="timer-config-title">
+                        <span data-i18n="workDuration">Работа (мин / сек)</span>
+                    </div>
+                    <div class="time-pair">
+                        <input type="number" id="workMins" value="25" min="0" max="180" onchange="syncTimerSettings()">
+                        <input type="number" id="workSecs" value="0" min="0" max="59" onchange="syncTimerSettings()">
+                    </div>
+                </div>
+
+                <div class="timer-config-group">
+                    <div class="timer-config-title">
+                        <span data-i18n="breakDuration">Отдых (мин / сек)</span>
+                    </div>
+                    <div class="time-pair">
+                        <input type="number" id="breakMins" value="5" min="0" max="60" onchange="syncTimerSettings()">
+                        <input type="number" id="breakSecs" value="0" min="0" max="59" onchange="syncTimerSettings()">
+                    </div>
+                </div>
+
+                <div class="timer-config-group">
+                    <div class="timer-config-title">
+                        <span data-i18n="cyclesCount">Количество рабочих циклов</span>
+                    </div>
+                    <input type="number" id="totalCycles" value="4" min="1" max="12" onchange="syncTimerSettings()" style="margin-bottom:0; text-align:center; font-weight:600; background:var(--card);">
+                </div>
+            </div>
+
+            <div class="row" id="timerControls">
+                <button id="timerMainBtn" class="primary" onclick="toggleTimer()" data-i18n="btnStart">Старт</button>
+                <button class="secondary" onclick="resetTimer()" data-i18n="btnReset">Сброс</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Общий затемняющий фон для боковых меню -->
+    <div id="drawerOverlay" class="overlay" onclick="closeAllDrawers()"></div>
+
+    <!-- ЛЕВОЕ БОКОВОЕ МЕНЮ: Долгосрочные цели -->
+    <aside id="goalsDrawer" class="drawer drawer-left">
+        <div class="drawer-header">
+            <h2 class="drawer-title" data-i18n="goalsTitle">🎯 Долгосрочные цели</h2>
+            <button class="close-btn" onclick="closeAllDrawers()">✕</button>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <input type="text" id="goalTitleInput" placeholder="Новая большая цель...">
+            <div class="row">
+                <input type="date" id="goalDeadlineInput">
+                <input type="number" id="goalInitProgress" value="0" min="0" max="100" placeholder="%">
+            </div>
+            <button class="primary done-btn" onclick="addGoal()" data-i18n="btnAddGoal">Добавить цель</button>
+        </div>
+
+        <div class="section-label" data-i18n="myGoalsLabel">Мои цели</div>
+        <div id="goalsListContainer"></div>
+    </aside>
+
+    <!-- ПРАВОЕ БОКОВОЕ МЕНЮ: Настройки, Язык, Бэкап -->
+    <aside id="settingsDrawer" class="drawer drawer-right">
+        <div class="drawer-header">
+            <h2 class="drawer-title" data-i18n="settingsTitle">Настройки</h2>
+            <button class="close-btn" onclick="closeAllDrawers()">✕</button>
+        </div>
+
+        <div class="section-label" data-i18n="langLabel">Язык / Language</div>
+        <select id="langSelect" onchange="changeLanguage(this.value)">
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="en">🇬🇧 English</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="it">🇮🇹 Italiano</option>
+        </select>
+
+        <div class="section-label" data-i18n="presetsLabel">Готовые палитры</div>
+        <div id="themeGrid" class="theme-grid"></div>
+
+        <div class="section-label" data-i18n="customPaletteLabel">Своя палитра</div>
+        <div class="color-row">
+            <span data-i18n="colBg">Фон экрана</span>
+            <input type="color" id="pickBg" onchange="updateCustomColor()">
+        </div>
+        <div class="color-row">
+            <span data-i18n="colCard">Карточки и меню</span>
+            <input type="color" id="pickCard" onchange="updateCustomColor()">
+        </div>
+        <div class="color-row">
+            <span data-i18n="colAccent">Основной акцент</span>
+            <input type="color" id="pickAccent" onchange="updateCustomColor()">
+        </div>
+        <div class="color-row">
+            <span data-i18n="colDone">Акцент «Сделано»</span>
+            <input type="color" id="pickDone" onchange="updateCustomColor()">
+        </div>
+        <div class="color-row">
+            <span data-i18n="colText">Цвет текста</span>
+            <input type="color" id="pickText" onchange="updateCustomColor()">
+        </div>
+
+        <div class="section-label" data-i18n="backupLabel">Резервная копия (JSON)</div>
+        <div class="row" style="margin-bottom: 10px;">
+            <button class="secondary" onclick="exportBackup()" data-i18n="btnExport">⬇️ Скачать</button>
+            <button class="secondary" onclick="document.getElementById('importFile').click()" data-i18n="btnImport">⬆️ Загрузить</button>
+        </div>
+        <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importBackup(event)">
+    </aside>
+
+    <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ ЗАДАЧИ -->
+    <div id="editModal" class="modal">
+        <div class="modal-card">
+            <div class="drawer-header">
+                <h3 class="drawer-title" data-i18n="editModalTitle">✏️ Редактировать дело</h3>
+                <button class="close-btn" onclick="closeEditModal()">✕</button>
+            </div>
+            <input type="text" id="editTaskTitle">
+            <div class="row">
+                <select id="editRepeatType" onchange="renderRepeatDetails('editRepeatDetails', 'editExactDate', 'editYearlyDate', true)">
+                    <option value="once" data-i18n="repOnce">Один раз</option>
+                    <option value="daily" data-i18n="repDaily">Ежедневно</option>
+                    <option value="weekly" data-i18n="repWeekly">Еженедельно</option>
+                    <option value="monthly" data-i18n="repMonthly">Ежемесячно</option>
+                    <option value="yearly" data-i18n="repYearly">Ежегодно</option>
+                </select>
+                <input type="time" id="editTaskTime">
+            </div>
+            <div id="editRepeatDetails"></div>
+            <div class="row" style="align-items:center;">
+                <select id="editTaskGoalSelect" style="flex:2;">
+                    <option value="" data-i18n="noGoalOption">Без привязки к цели</option>
+                </select>
+                <input type="number" id="editTaskGoalStep" value="5" min="1" max="100" style="flex:1;">
+            </div>
+            <div class="row" style="margin-top:8px;">
+                <button class="primary" onclick="saveEditedTask()" data-i18n="btnSave">Сохранить</button>
+                <button class="secondary" onclick="closeEditModal()" data-i18n="btnCancel">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПОБЕДНЫЙ ЭКРАН С УТОЧКОЙ -->
+    <!-- Экран победы с уточкой (для дня и для долгосрочных целей) -->
+    <div id="victoryOverlay" class="victory-overlay" onclick="closeVictoryScreen()">
+        <div id="victoryCard" class="victory-card" onclick="event.stopPropagation()">
+            <div class="duck-wrapper">
+            <div class="party-hat"><svg width="34" height="34" viewBox="0 0 36 36"><polygon points="18,2 5,32 31,32" fill="#ff6b6b"/><polygon points="12,16 24,16 27,23 9,23" fill="#4ecdc4"/><circle cx="18" cy="3" r="3.5" fill="#ffe66d"/></svg></div>
+                <div class="victory-duck">🦆</div>
+            </div>
+            <div class="victory-speech" id="victorySpeechText">Крясота!</div>
+            <button class="primary" onclick="closeVictoryScreen()" data-i18n="victoryBtn">Продолжить</button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- 1. СЛОВАРЬ ПЕРЕВОДОВ (5 ЯЗЫКОВ) И 10 ФРАЗ УТОЧКИ ---
+        const I18N = {
+            ru: {
+                appTitle: 'Дела и Итоги',
+                notifPrompt: 'Включить пуш-напоминания?',
+                notifAllow: 'Разрешить',
+                tabTodo: '📋 Сделать',
+                tabDone: '✅ Сделано',
+                tabTimer: '🦆 Таймер',
+                filterToday: 'На сегодня',
+                filterAll: 'Все планы',
+                phTodo: 'Что нужно сделать?',
+                phDone: 'Чем гордишься? Что уже сделано?',
+                repOnce: 'Один раз',
+                repDaily: 'Ежедневно',
+                repWeekly: 'Еженедельно',
+                repMonthly: 'Ежемесячно',
+                repYearly: 'Ежегодно',
+                noGoalOption: 'Без привязки к цели',
+                btnAddTodo: 'Добавить в план',
+                btnAddDone: 'Записать в сделанное',
+                emptyList: 'Пока пусто',
+                daysShort: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+                schedDone: 'Выполнено',
+                schedOnce: 'Разово',
+                schedNoDate: 'без даты',
+                schedDaily: 'Каждый день',
+                schedWeekly: 'Еженедельно',
+                schedAnyDay: 'любой день',
+                schedMonthly: 'Ежемесячно',
+                schedDaySuffix: 'числа',
+                schedYearly: 'Ежегодно',
+                schedAt: 'в',
+                groupToday: 'Сегодня',
+                groupYesterday: 'Вчера',
+                groupEarlier: 'Ранее',
+                timerReady: 'Готов к работе',
+                timerWorkPhase: 'Работа • Цикл {c} из {t}',
+                timerBreakPhase: 'Отдых • После цикла {c}',
+                timerAllDone: '🎉 Все циклы выполнены!',
+                timerNoTask: '-- Выбрать дело из списка (необязательно) --',
+                ringWorkEnd: 'Кря! Время работы вышло!',
+                ringFinalEnd: 'Кря! Финальный цикл завершён!',
+                ringBreakEnd: 'Кря! Отдых закончился!',
+                btnToBreak: 'Перейти к отдыху →',
+                btnFinishSession: 'Завершить сессию',
+                btnNextCycle: 'Начать цикл {c} →',
+                timerAskDone: 'Сессия завершена! Отметить «{task}» выполненным?',
+                yesDone: 'Да, сделано!',
+                laterBtn: 'Позже',
+                workDuration: 'Работа (мин / сек)',
+                breakDuration: 'Отдых (мин / сек)',
+                cyclesCount: 'Количество рабочих циклов',
+                btnStart: 'Старт',
+                btnPause: 'Пауза',
+                btnReset: 'Сброс',
+                goalsTitle: '🎯 Долгосрочные цели',
+                phGoalTitle: 'Новая большая цель...',
+                btnAddGoal: 'Добавить цель',
+                myGoalsLabel: 'Мои цели',
+                noGoalsYet: 'Целей пока нет',
+                deadlinePrefix: 'Дедлайн:',
+                settingsTitle: 'Настройки',
+                langLabel: 'Язык / Language',
+                presetsLabel: 'Готовые палитры',
+                customPaletteLabel: 'Своя палитра',
+                colBg: 'Фон экрана',
+                colCard: 'Карточки и меню',
+                colAccent: 'Основной акцент',
+                colDone: 'Акцент «Сделано»',
+                colText: 'Цвет текста',
+                backupLabel: 'Резервная копия (JSON)',
+                btnExport: '⬇️ Скачать',
+                btnImport: '⬆️ Загрузить',
+                backupLoaded: 'Резервная копия успешно восстановлена!',
+                backupError: 'Ошибка чтения файла копии.',
+                editModalTitle: '✏️ Редактировать дело',
+                btnSave: 'Сохранить',
+                btnCancel: 'Отмена',
+                victoryBtn: 'Продолжить',
+                notifReminderTitle: 'Напоминание о деле',
+                notifTimerTitle: '🦆 Таймер уточки',
+                goalCompletedTitle: '🎊 ДОЛГОСРОЧНАЯ ЦЕЛЬ ДОСТИГНУТА: «{goal}»!\n\n',
+                duckQuotes: [
+                    'Вот это скорость! Быстрее будет только если привязать к тебе крякодила!',
+                    'Так держать! А я только из душа...',
+                    'В последний раз я видел такой прогресс, только когда работал в Duck Hunt...',
+                    'Крясота!',
+                    'Ты работаешь сУТКАМИ!',
+                    'Совет от моего родственника: для лучшего отдыха следует купаться в деньгах. И спина болеть не будет!',
+                    'Я попал сюда из Дакворлда, но даже там не видел такой продуктивности!',
+                    'Твои дела закрыты даже быстрее, чем Зигзаг Маккряк разбивает очередной самолёт!',
+                    'Я — ужас, летящий на крыльях ночи! А ты — гроза всех невыполненных списков!',
+                    'Ты сделал всё быстрее меня?! Как говорил мой родственник: «Значит, война!»',
+                    'Кря-кря, мазафака! Ни одной невыполненной задачи не ушло!',
+                    'Моя «Утиная интуиция» подсказывает: сегодня ты превзошёл сам себя!',
+                    "I'll be quack. И ты тоже — ведь завтра снова всё закроешь!",
+                    'Ни пуха ни пера! Хотя нет — перья пригодятся, ты сегодня просто летаешь!',
+                    'Могучий утёнок в деле! Кря-кря-кря, победа за тобой!',
+                    'Множество айтишников объясняло мне, утке, как программировать на Python... Объясни, как ты со всем этим справляешься?!',
+                    'Утка. Просто утка. С лицензией на закрытие всех твоих задач!',
+                    'В тебе там сидит сущность в виде утки... И она очень хорошо справляется с делами!',
+                    'Ну ты и крякер! Взломал этот день на все сто процентов!'
+                ]
+            },
+            en: {
+                appTitle: 'Tasks & Wins',
+                notifPrompt: 'Enable push reminders?',
+                notifAllow: 'Allow',
+                tabTodo: '📋 To Do',
+                tabDone: '✅ Done',
+                tabTimer: '🦆 Timer',
+                filterToday: 'For Today',
+                filterAll: 'All Plans',
+                phTodo: 'What needs to be done?',
+                phDone: 'What did you already accomplish?',
+                repOnce: 'One time',
+                repDaily: 'Daily',
+                repWeekly: 'Weekly',
+                repMonthly: 'Monthly',
+                repYearly: 'Yearly',
+                noGoalOption: 'No goal linked',
+                btnAddTodo: 'Add to Plan',
+                btnAddDone: 'Log as Done',
+                emptyList: 'Nothing here yet',
+                daysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                schedDone: 'Completed',
+                schedOnce: 'Once',
+                schedNoDate: 'no date',
+                schedDaily: 'Every day',
+                schedWeekly: 'Weekly',
+                schedAnyDay: 'any day',
+                schedMonthly: 'Monthly',
+                schedDaySuffix: 'day',
+                schedYearly: 'Yearly',
+                schedAt: 'at',
+                groupToday: 'Today',
+                groupYesterday: 'Yesterday',
+                groupEarlier: 'Earlier',
+                timerReady: 'Ready to focus',
+                timerWorkPhase: 'Work • Cycle {c} of {t}',
+                timerBreakPhase: 'Break • After cycle {c}',
+                timerAllDone: '🎉 All cycles completed!',
+                timerNoTask: '-- Pick a task to focus on (optional) --',
+                ringWorkEnd: 'Quack! Work time is up!',
+                ringFinalEnd: 'Quack! Final cycle finished!',
+                ringBreakEnd: 'Quack! Break is over!',
+                btnToBreak: 'Start Break →',
+                btnFinishSession: 'Finish Session',
+                btnNextCycle: 'Start Cycle {c} →',
+                timerAskDone: 'Session done! Mark "{task}" as completed?',
+                yesDone: 'Yes, done!',
+                laterBtn: 'Later',
+                workDuration: 'Work (min / sec)',
+                breakDuration: 'Break (min / sec)',
+                cyclesCount: 'Number of work cycles',
+                btnStart: 'Start',
+                btnPause: 'Pause',
+                btnReset: 'Reset',
+                goalsTitle: '🎯 Long-Term Goals',
+                phGoalTitle: 'New big goal...',
+                btnAddGoal: 'Add Goal',
+                myGoalsLabel: 'My Goals',
+                noGoalsYet: 'No goals yet',
+                deadlinePrefix: 'Deadline:',
+                settingsTitle: 'Settings',
+                langLabel: 'Language',
+                presetsLabel: 'Color Palettes',
+                customPaletteLabel: 'Custom Palette',
+                colBg: 'Background',
+                colCard: 'Cards & Menus',
+                colAccent: 'Primary Accent',
+                colDone: 'Done Accent',
+                colText: 'Text Color',
+                backupLabel: 'Backup (JSON)',
+                btnExport: '⬇️ Export',
+                btnImport: '⬆️ Import',
+                backupLoaded: 'Backup restored successfully!',
+                backupError: 'Failed to read backup file.',
+                editModalTitle: '✏️ Edit Task',
+                btnSave: 'Save',
+                btnCancel: 'Cancel',
+                victoryBtn: 'Continue',
+                notifReminderTitle: 'Task Reminder',
+                notifTimerTitle: '🦆 Duck Timer',
+                goalCompletedTitle: '🎊 LONG-TERM GOAL ACHIEVED: "{goal}"!\n\n',
+                duckQuotes: [
+                    'What a speed! The only thing faster would be strapping a quackodile to you!',
+                    'Keep it up! And I just got out of the shower...',
+                    'Last time I saw progress like this, I was still working in Duck Hunt...',
+                    'Quack-tastic!',
+                    "You've been working around the quack!",
+                    'Tip from my rich uncle: for the best rest, swim in gold coins. Great for your back too!',
+                    'I ended up here from Duckworld, and even there I never saw such productivity!',
+                    'You finished your tasks faster than Launchpad McQuack crashes a plane!',
+                    'I am the terror that flaps in the night! And you are the nightmare of unfinished to-do lists!',
+                    'You finished everything faster than me?! As my relative used to say: "Of course you realize, this means war!"',
+                    'Quack-quack, motherducker! Not a single task got away!',
+                    'My ducky intuition tells me: you outdid yourself today!',
+                    "I'll be quack. And so will you — ready to crush tomorrow too!",
+                    "Break a leg! Actually no, keep your wings — you're flying today!",
+                    'Mighty Duck in action! Quack, quack, quack — victory is yours!',
+                    'Dozens of IT guys have explained Python programming to me, a rubber duck... Now explain how you handle all this?!',
+                    'Duck. Just Duck. Licensed to eliminate all your tasks!',
+                    'Look at all those... completed tasks! Every single one of them!',
+                    "You're a total quacker! Hacked this day 100%!"
+                ]
+
+            },
+            es: {
+                appTitle: 'Tareas y Logros',
+                notifPrompt: '¿Activar notificaciones?',
+                notifAllow: 'Permitir',
+                tabTodo: '📋 Hacer',
+                tabDone: '✅ Hecho',
+                tabTimer: '🦆 Temporizador',
+                filterToday: 'Para hoy',
+                filterAll: 'Todos los planes',
+                phTodo: '¿Qué hay que hacer?',
+                phDone: '¿Qué has logrado ya?',
+                repOnce: 'Una vez',
+                repDaily: 'Diario',
+                repWeekly: 'Semanal',
+                repMonthly: 'Mensual',
+                repYearly: 'Anual',
+                noGoalOption: 'Sin meta vinculada',
+                btnAddTodo: 'Añadir al plan',
+                btnAddDone: 'Registrar hecho',
+                emptyList: 'Nada por aquí aún',
+                daysShort: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+                schedDone: 'Completado',
+                schedOnce: 'Una vez',
+                schedNoDate: 'sin fecha',
+                schedDaily: 'Cada día',
+                schedWeekly: 'Semanal',
+                schedAnyDay: 'cualquier día',
+                schedMonthly: 'Mensual',
+                schedDaySuffix: 'día',
+                schedYearly: 'Anual',
+                schedAt: 'a las',
+                groupToday: 'Hoy',
+                groupYesterday: 'Ayer',
+                groupEarlier: 'Anteriormente',
+                timerReady: 'Listo para empezar',
+                timerWorkPhase: 'Trabajo • Ciclo {c} de {t}',
+                timerBreakPhase: 'Descanso • Tras ciclo {c}',
+                timerAllDone: '🎉 ¡Todos los ciclos completados!',
+                timerNoTask: '-- Elegir tarea (opcional) --',
+                ringWorkEnd: '¡Cuac! ¡Se acabó el tiempo de trabajo!',
+                ringFinalEnd: '¡Cuac! ¡Ciclo final completado!',
+                ringBreakEnd: '¡Cuac! ¡Se acabó el descanso!',
+                btnToBreak: 'Ir al descanso →',
+                btnFinishSession: 'Finalizar sesión',
+                btnNextCycle: 'Iniciar ciclo {c} →',
+                timerAskDone: '¡Sesión terminada! ¿Marcar "{task}" como hecha?',
+                yesDone: '¡Sí, hecho!',
+                laterBtn: 'Luego',
+                workDuration: 'Trabajo (min / seg)',
+                breakDuration: 'Descanso (min / seg)',
+                cyclesCount: 'Número de ciclos de trabajo',
+                btnStart: 'Iniciar',
+                btnPause: 'Pausa',
+                btnReset: 'Reiniciar',
+                goalsTitle: '🎯 Metas a largo plazo',
+                phGoalTitle: 'Nueva gran meta...',
+                btnAddGoal: 'Añadir meta',
+                myGoalsLabel: 'Mis metas',
+                noGoalsYet: 'Aún no hay metas',
+                deadlinePrefix: 'Fecha límite:',
+                settingsTitle: 'Ajustes',
+                langLabel: 'Idioma / Language',
+                presetsLabel: 'Paletas listas',
+                customPaletteLabel: 'Paleta propia',
+                colBg: 'Fondo',
+                colCard: 'Tarjetas y menús',
+                colAccent: 'Acento principal',
+                colDone: 'Acento «Hecho»',
+                colText: 'Color de texto',
+                backupLabel: 'Copia de seguridad (JSON)',
+                btnExport: '⬇️ Descargar',
+                btnImport: '⬆️ Cargar',
+                backupLoaded: '¡Copia restaurada con éxito!',
+                backupError: 'Error al leer el archivo.',
+                editModalTitle: '✏️ Editar tarea',
+                btnSave: 'Guardar',
+                btnCancel: 'Cancelar',
+                victoryBtn: 'Continuar',
+                notifReminderTitle: 'Recordatorio de tarea',
+                notifTimerTitle: '🦆 Temporizador Pato',
+                                goalCompletedTitle: '🎊 ¡META A LARGO PLAZO ALCANZADA: «{goal}»!\n\n',
+                duckQuotes: [
+                    '¡Menuda velocidad! ¡Más rápido solo sería atarte un cuacodrilo!',
+                    '¡Sigue así! Y eso que acabo de salir de la ducha...',
+                    'La última vez que vi tanto progreso fue cuando trabajaba en Duck Hunt...',
+                    '¡Cuac-tástico!',
+                    '¡Trabajas sin des-cuac-so!',
+                    'Consejo de mi tío rico: para descansar mejor, nada en monedas de oro. ¡Y no te dolerá la espalda!',
+                    'Llegué aquí desde Duckworld, ¡y ni allí vi tanta productividad!',
+                    '¡Terminaste tus tareas más rápido de lo que Joe McQuack estrella un avión!',
+                    '¡Soy el terror que aletea en la noche! ¡Y tú eres la pesadilla de las listas pendientes!',
+                    '¿Terminaste todo más rápido que yo? Como decía mi pariente: «¡Por supuesto que sabes que esto significa guerra!»',
+                    '¡Cuac-cuac, motherducker! ¡No se escapó ni una sola tarea!',
+                    'Mi intuición de pato me dice: ¡hoy te superaste a ti mismo!',
+                    "I'll be quack. ¡Y tú también volverás mañana a arrasar con todo!",
+                    '¡Mucha pluma! Hoy has volado por encima de todas tus tareas.',
+                    '¡Pato Poderoso en acción! ¡Cuac, cuac, cuac, la victoria es tuya!',
+                    'Decenas de programadores me han explicado Python a mí, un patito de goma... ¡Ahora explícame cómo logras hacer todo esto!',
+                    'Pato. Solo Pato. ¡Con licencia para liquidar todas tus tareas!',
+                    '¿Eres un genio o un pato con tenis? ¡Porque hoy vas volando!',
+                    '¡Eres todo un cuacker! ¡Hackeaste este día al cien por cien!'
+                ]
+
+            },
+            fr: {
+                appTitle: 'Tâches & Bilans',
+                notifPrompt: 'Activer les rappels push ?',
+                notifAllow: 'Autoriser',
+                tabTodo: '📋 À faire',
+                tabDone: '✅ Fait',
+                tabTimer: '🦆 Chrono',
+                filterToday: "Pour aujourd'hui",
+                filterAll: 'Tous les plans',
+                phTodo: 'Que faut-il faire ?',
+                phDone: 'Qu’avez-vous déjà accompli ?',
+                repOnce: 'Une fois',
+                repDaily: 'Tous les jours',
+                repWeekly: 'Chaque semaine',
+                repMonthly: 'Chaque mois',
+                repYearly: 'Chaque année',
+                noGoalOption: 'Aucun objectif lié',
+                btnAddTodo: 'Ajouter au plan',
+                btnAddDone: 'Noter comme fait',
+                emptyList: 'Rien pour le moment',
+                daysShort: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+                schedDone: 'Terminé',
+                schedOnce: 'Une fois',
+                schedNoDate: 'sans date',
+                schedDaily: 'Chaque jour',
+                schedWeekly: 'Hebdo',
+                schedAnyDay: 'tout jour',
+                schedMonthly: 'Mensuel',
+                schedDaySuffix: 'du mois',
+                schedYearly: 'Annuel',
+                schedAt: 'à',
+                groupToday: "Aujourd'hui",
+                groupYesterday: 'Hier',
+                groupEarlier: 'Plus tôt',
+                timerReady: 'Prêt à travailler',
+                timerWorkPhase: 'Travail • Cycle {c} sur {t}',
+                timerBreakPhase: 'Pause • Après cycle {c}',
+                timerAllDone: '🎉 Tous les cycles sont terminés !',
+                timerNoTask: '-- Choisir une tâche (optionnel) --',
+                ringWorkEnd: 'Couac ! Temps de travail écoulé !',
+                ringFinalEnd: 'Couac ! Dernier cycle terminé !',
+                ringBreakEnd: 'Couac ! La pause est finie !',
+                btnToBreak: 'Passer à la pause →',
+                btnFinishSession: 'Terminer la session',
+                btnNextCycle: 'Lancer cycle {c} →',
+                timerAskDone: 'Session finie ! Marquer « {task} » comme fait ?',
+                yesDone: 'Oui, fait !',
+                laterBtn: 'Plus tard',
+                workDuration: 'Travail (min / sec)',
+                breakDuration: 'Pause (min / sec)',
+                cyclesCount: 'Nombre de cycles de travail',
+                btnStart: 'Démarrer',
+                btnPause: 'Pause',
+                btnReset: 'Réinitialiser',
+                goalsTitle: '🎯 Objectifs à long terme',
+                phGoalTitle: 'Nouvel objectif...',
+                btnAddGoal: 'Ajouter objectif',
+                myGoalsLabel: 'Mes objectifs',
+                noGoalsYet: 'Aucun objectif',
+                deadlinePrefix: 'Échéance :',
+                settingsTitle: 'Paramètres',
+                langLabel: 'Langue / Language',
+                presetsLabel: 'Palettes prêtes',
+                customPaletteLabel: 'Palette perso',
+                colBg: 'Arrière-plan',
+                colCard: 'Cartes et menus',
+                colAccent: 'Accent principal',
+                colDone: 'Accent « Fait »',
+                colText: 'Couleur du texte',
+                backupLabel: 'Sauvegarde (JSON)',
+                btnExport: '⬇️ Exporter',
+                btnImport: '⬆️ Importer',
+                backupLoaded: 'Sauvegarde restaurée avec succès !',
+                backupError: 'Erreur de lecture du fichier.',
+                editModalTitle: '✏️ Modifier la tâche',
+                btnSave: 'Enregistrer',
+                btnCancel: 'Annuler',
+                victoryBtn: 'Continuer',
+                notifReminderTitle: 'Rappel de tâche',
+                notifTimerTitle: '🦆 Chrono Canard',
+                                goalCompletedTitle: '🎊 OBJECTIF À LONG TERME ATTEINT : « {goal} » !\n\n',
+                duckQuotes: [
+                    "Quelle vitesse ! Plus rapide, ce serait seulement en t'attachant un couacodile !",
+                    'Continue comme ça ! Et moi qui sors tout juste de la douche...',
+                    "La dernière fois que j'ai vu un tel progrès, je bossais encore sur Duck Hunt...",
+                    'Couac-tastique !',
+                    'Tu bosses sans relâche, un vrai travail de canard !',
+                    'Conseil de mon oncle riche : pour bien se reposer, nage dans les pièces d’or. Zéro mal de dos !',
+                    "Je viens de Duckworld, et même là-bas je n'ai jamais vu une telle productivité !",
+                    'Tu as fini tes tâches plus vite que Flagada Jones ne crashe un avion !',
+                    'Je suis la terreur qui corrige les erreurs ! Et toi, le cauchemar des listes de tâches !',
+                    'Tu as tout fini plus vite que moi ?! Comme disait mon cousin : « Tu sais bien que cela signifie la guerre ! »',
+                    "Couac-couac, motherducker ! Pas une seule tâche n'a survécu !",
+                    "Mon intuition de canard me dit : tu t'es surpassé aujourd'hui !",
+                    "I'll be quack. Et toi aussi, prêt à tout boucler demain !",
+                    'Bon vent et belles plumes ! Tu as littéralement survolé ta journée !',
+                    'Super Canard en action ! Couac, couac, couac, la victoire est à toi !',
+                    "Des dizaines de développeurs m'ont expliqué Python à moi, un canard en plastique... Explique-moi comment tu gères tout ça ?!",
+                    'Canard. Juste Canard. Avec permis de boucler toutes tes tâches !',
+                    'Il ne faut pas prendre les enfants du bon Dieu pour des canards sauvages... tu as tout géré !',
+                    'Quel couackeur ! Tu as hacké cette journée à 100 % !'
+                ]
+
+            },
+            it: {
+                appTitle: 'Cose da fare & Fatti',
+                notifPrompt: 'Attivare notifiche push?',
+                notifAllow: 'Consenti',
+                tabTodo: '📋 Da fare',
+                tabDone: '✅ Fatto',
+                tabTimer: '🦆 Timer',
+                filterToday: 'Per oggi',
+                filterAll: 'Tutti i piani',
+                phTodo: 'Cosa bisogna fare?',
+                phDone: 'Cosa hai già completato?',
+                repOnce: 'Una volta',
+                repDaily: 'Ogni giorno',
+                repWeekly: 'Ogni settimana',
+                repMonthly: 'Ogni mese',
+                repYearly: 'Ogni anno',
+                noGoalOption: 'Nessun obiettivo collegato',
+                btnAddTodo: 'Aggiungi al piano',
+                btnAddDone: 'Segna come fatto',
+                emptyList: 'Ancora vuoto',
+                daysShort: ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'],
+                schedDone: 'Completato',
+                schedOnce: 'Una volta',
+                schedNoDate: 'senza data',
+                schedDaily: 'Ogni giorno',
+                schedWeekly: 'Settimanale',
+                schedAnyDay: 'qualsiasi giorno',
+                schedMonthly: 'Mensile',
+                schedDaySuffix: 'giorno',
+                schedYearly: 'Annuale',
+                schedAt: 'alle',
+                groupToday: 'Oggi',
+                groupYesterday: 'Ieri',
+                groupEarlier: 'In precedenza',
+                timerReady: 'Pronto a lavorare',
+                timerWorkPhase: 'Lavoro • Ciclo {c} di {t}',
+                timerBreakPhase: 'Pausa • Dopo ciclo {c}',
+                timerAllDone: '🎉 Tutti i cicli completati!',
+                timerNoTask: '-- Scegli un compito (opzionale) --',
+                ringWorkEnd: 'Quack! Tempo di lavoro scaduto!',
+                ringFinalEnd: 'Quack! Ciclo finale completato!',
+                ringBreakEnd: 'Quack! Pausa finita!',
+                btnToBreak: 'Vai alla pausa →',
+                btnFinishSession: 'Termina sessione',
+                btnNextCycle: 'Inizia ciclo {c} →',
+                timerAskDone: 'Sessione finita! Segnare "{task}" come fatto?',
+                yesDone: 'Sì, fatto!',
+                laterBtn: 'Più tardi',
+                workDuration: 'Lavoro (min / sec)',
+                breakDuration: 'Pausa (min / sec)',
+                cyclesCount: 'Numero di cicli di lavoro',
+                btnStart: 'Avvia',
+                btnPause: 'Pausa',
+                btnReset: 'Reset',
+                goalsTitle: '🎯 Obiettivi a lungo termine',
+                phGoalTitle: 'Nuovo grande obiettivo...',
+                btnAddGoal: 'Aggiungi obiettivo',
+                myGoalsLabel: 'I miei obiettivi',
+                noGoalsYet: 'Nessun obiettivo',
+                deadlinePrefix: 'Scadenza:',
+                settingsTitle: 'Impostazioni',
+                langLabel: 'Lingue / Language',
+                presetsLabel: 'Palette pronte',
+                customPaletteLabel: 'Palette personalizzata',
+                colBg: 'Sfondo',
+                colCard: 'Schede e menu',
+                colAccent: 'Accento principale',
+                colDone: 'Accento «Fatto»',
+                colText: 'Colore testo',
+                backupLabel: 'Backup (JSON)',
+                btnExport: '⬇️ Scarica',
+                btnImport: '⬆️ Carica',
+                backupLoaded: 'Backup ripristinato con successo!',
+                backupError: 'Errore durante la lettura del file.',
+                editModalTitle: '✏️ Modifica attività',
+                btnSave: 'Salva',
+                btnCancel: 'Annulla',
+                victoryBtn: 'Continua',
+                notifReminderTitle: 'Promemoria attività',
+                notifTimerTitle: '🦆 Timer Papero',
+                                goalCompletedTitle: '🎊 OBIETTIVO A LUNGO TERMINE RAGGIUNTO: «{goal}»!\n\n',
+                duckQuotes: [
+                    'Che velocità! Più veloce sarebbe solo legarti un quaccodrillo!',
+                    'Continua così! E io sono appena uscito dalla doccia...',
+                    "L'ultima volta che ho visto progressi così lavoravo ancora in Duck Hunt...",
+                    'Quacc-tastico!',
+                    'Lavori a ritmo di quack-ventiquattro ore!',
+                    'Consiglio di mio zio ricco: per riposare al meglio, nuota nelle monete d’oro. Zero mal di schiena!',
+                    'Sono arrivato qui da Duckworld, e nemmeno lì ho visto tanta produttività!',
+                    'Hai finito i compiti più veloce di quanto Jet McQuack schianti un aereo!',
+                    'Io sono il terrore che svolazza nella notte! E tu sei l’incubo delle liste di cose da fare!',
+                    'Hai finito tutto più veloce di me?! Come diceva un mio parente: «Ovviamente sai che questo significa guerra!»',
+                    "Quack-quack, motherducker! Non è scappato nemmeno un compito!",
+                    'Il mio intuito da papero mi dice: oggi hai superato te stesso!',
+                    "I'll be quack. E anche tu domani tornerai a spaccare tutto!",
+                    'In bocca al lupo! Anzi no, tieni le piume: oggi hai volato!',
+                    'Stoffa da Campioni in azione! Quack, quack, quack, la vittoria è tua!',
+                    'Decine di informatici hanno spiegato Python a me, una paperella di gomma... Ora spiegami come fai a gestire tutto questo?!',
+                    'Papero. Solo Papero. Con licenza di eliminare tutti i tuoi compiti!',
+                    'Oggi non sei un’anatra zoppa — hai macinato tutto alla velocità della luce!',
+                    'Sei un vero quacker! Hai hackerato questa giornata al cento per cento!'
+                ]
+
+            }
+        };
+
+        let currentLang = localStorage.getItem('my_lang_v4') || 'ru';
+        function t(key) {
+            return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
+        }
+
+        function applyTranslations() {
+            document.getElementById('langSelect').value = currentLang;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                el.textContent = t(key);
+            });
+            document.getElementById('taskInput').placeholder = currentMode === 'todo' ? t('phTodo') : t('phDone');
+            document.getElementById('goalTitleInput').placeholder = t('phGoalTitle');
+            const addBtn = document.getElementById('addBtn');
+            addBtn.textContent = currentMode === 'todo' ? t('btnAddTodo') : t('btnAddDone');
+        }
+
+        function changeLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('my_lang_v4', lang);
+            applyTranslations();
+            renderRepeatDetails('repeatDetails', 'exactDate', 'yearlyDate', false);
+            renderGoalSelectors();
+            renderGoalsList();
+            renderList();
+            renderTimerUI();
+            updateProductivityStats();
+        }
+
+        // --- 2. ТЕМЫ ОФОРМЛЕНИЯ ---
+        const PRESET_THEMES = {
+            dark: {
+                name: 'Dark / Тёмная',
+                swatches: ['#121218', '#1e1e28', '#6c5ce7', '#00b894'],
+                vars: { bg: '#121218', card: '#1e1e28', inputBg: '#2a2a38', border: '#3a3a4a', text: '#f0f0f5', muted: '#8e8e9e', accent: '#6c5ce7', accentText: '#ffffff', done: '#00b894', doneText: '#121218' }
+            },
+            light: {
+                name: 'Light / Светлая',
+                swatches: ['#f4f5f8', '#ffffff', '#6c5ce7', '#00b894'],
+                vars: { bg: '#f4f5f8', card: '#ffffff', inputBg: '#eef0f5', border: '#dcdfe6', text: '#1a1a24', muted: '#6c7280', accent: '#6c5ce7', accentText: '#ffffff', done: '#00b894', doneText: '#ffffff' }
+            },
+            nordicBlue: {
+                name: 'Nordic Blue',
+                swatches: ['#f9f7f8', '#dbe3f0', '#4072af', '#112e4e'],
+                vars: { bg: '#f9f7f8', card: '#dbe3f0', inputBg: '#eef3fa', border: '#bccbe2', text: '#112e4e', muted: '#4a6585', accent: '#4072af', accentText: '#ffffff', done: '#112e4e', doneText: '#ffffff' }
+            },
+            peachBlossom: {
+                name: 'Peach Blossom',
+                swatches: ['#fef5e4', '#ffe4e1', '#ffd1d3', '#ff9597'],
+                vars: { bg: '#fef5e4', card: '#ffe4e1', inputBg: '#fff8f5', border: '#f5c6c8', text: '#4a2c2e', muted: '#8c5e61', accent: '#ff9597', accentText: '#ffffff', done: '#e07a7d', doneText: '#ffffff' }
+            },
+            mintCoral: {
+                name: 'Mint & Coral',
+                swatches: ['#f7a8ab', '#f9dfe0', '#9ec8c8', '#639898'],
+                vars: { bg: '#f9dfe0', card: '#ffffff', inputBg: '#f3e5e6', border: '#9ec8c8', text: '#264343', muted: '#639898', accent: '#f7a8ab', accentText: '#264343', done: '#639898', doneText: '#ffffff' }
+            },
+
+            graphiteGold: {
+                name: 'Graphite & Gold',
+                swatches: ['#f6f7f9', '#f4ce15', '#495e57', '#46474c'],
+                vars: { bg: '#46474c', card: '#495e57', inputBg: '#3b3c40', border: '#5e756d', text: '#f6f7f9', muted: '#c8d1ce', accent: '#f4ce15', accentText: '#222426', done: '#88c999', doneText: '#1e2421' }
+            },
+            slateCrimson: {
+                name: 'Slate Crimson',
+                swatches: ['#dddddd', '#212832', '#32465e', '#f05455'],
+                vars: { bg: '#212832', card: '#32465e', inputBg: '#273547', border: '#435b78', text: '#dddddd', muted: '#a4b2c2', accent: '#f05455', accentText: '#ffffff', done: '#4ecdc4', doneText: '#1a222b' }
+            }
+        };
+
+        let activeThemeId = localStorage.getItem('my_theme_id') || 'dark';
+        let customThemeVars = JSON.parse(localStorage.getItem('my_custom_theme') || 'null');
+
+        function applyThemeVars(v) {
+            const root = document.documentElement.style;
+            root.setProperty('--bg', v.bg);
+            root.setProperty('--card', v.card);
+            root.setProperty('--input-bg', v.inputBg);
+            root.setProperty('--border', v.border);
+            root.setProperty('--text', v.text);
+            root.setProperty('--muted', v.muted);
+            root.setProperty('--accent', v.accent);
+            root.setProperty('--accent-text', v.accentText);
+            root.setProperty('--done', v.done);
+            root.setProperty('--done-text', v.doneText);
+
+            document.getElementById('pickBg').value = v.bg;
+            document.getElementById('pickCard').value = v.card;
+            document.getElementById('pickAccent').value = v.accent;
+            document.getElementById('pickDone').value = v.done;
+            document.getElementById('pickText').value = v.text;
+        }
+
+        function selectPresetTheme(id) {
+            activeThemeId = id;
+            localStorage.setItem('my_theme_id', id);
+            applyThemeVars(PRESET_THEMES[id].vars);
+            renderThemeCards();
+        }
+
+        function updateCustomColor() {
+            const bg = document.getElementById('pickBg').value;
+            const card = document.getElementById('pickCard').value;
+            const accent = document.getElementById('pickAccent').value;
+            const done = document.getElementById('pickDone').value;
+            const text = document.getElementById('pickText').value;
+
+            customThemeVars = {
+                bg, card, inputBg: bg, border: accent + '55', text, muted: text + '99',
+                accent, accentText: getContrastYIQ(accent), done, doneText: getContrastYIQ(done)
+            };
+            activeThemeId = 'custom';
+            localStorage.setItem('my_theme_id', 'custom');
+            localStorage.setItem('my_custom_theme', JSON.stringify(customThemeVars));
+            applyThemeVars(customThemeVars);
+            renderThemeCards();
+        }
+
+        function getContrastYIQ(hexcolor) {
+            hexcolor = hexcolor.replace('#', '');
+            const r = parseInt(hexcolor.substr(0,2),16);
+            const g = parseInt(hexcolor.substr(2,2),16);
+            const b = parseInt(hexcolor.substr(4,2),16);
+            return (((r*299)+(g*587)+(b*114))/1000 >= 135) ? '#121218' : '#ffffff';
+        }
+
+        function renderThemeCards() {
+            const grid = document.getElementById('themeGrid');
+            grid.innerHTML = Object.entries(PRESET_THEMES).map(([id, tm]) => `
+                <button class="theme-card ${activeThemeId === id ? 'active' : ''}" onclick="selectPresetTheme('${id}')">
+                    <div class="theme-swatches">${tm.swatches.map(c => `<span style="background:${c}"></span>`).join('')}</div>
+                    <div class="theme-name">${tm.name}</div>
+                </button>
+            `).join('');
+        }
+
+        function toggleSettingsDrawer(open) {
+            closeAllDrawers();
+            if (open) {
+                document.getElementById('settingsDrawer').classList.add('open');
+                document.getElementById('drawerOverlay').classList.add('open');
+            }
+        }
+
+        function toggleGoalsDrawer(open) {
+            closeAllDrawers();
+            if (open) {
+                document.getElementById('goalsDrawer').classList.add('open');
+                document.getElementById('drawerOverlay').classList.add('open');
+                renderGoalsList();
+            }
+        }
+
+        function closeAllDrawers() {
+            document.getElementById('settingsDrawer').classList.remove('open');
+            document.getElementById('goalsDrawer').classList.remove('open');
+            document.getElementById('drawerOverlay').classList.remove('open');
+        }
+
+        // --- 3. ДОЛГОСРОЧНЫЕ ЦЕЛИ ---
+        let goals = JSON.parse(localStorage.getItem('my_goals_v4') || '[]');
+
+        function saveGoals() {
+            localStorage.setItem('my_goals_v4', JSON.stringify(goals));
+            document.getElementById('goalsBadge').style.display = goals.length > 0 ? 'block' : 'none';
+            renderGoalsList();
+            renderGoalSelectors();
+        }
+
+        function addGoal() {
+            const title = document.getElementById('goalTitleInput').value.trim();
+            if (!title) return;
+            const deadline = document.getElementById('goalDeadlineInput').value;
+            const progress = Math.min(100, Math.max(0, parseInt(document.getElementById('goalInitProgress').value) || 0));
+
+            goals.unshift({ id: Date.now(), title, deadline, progress });
+            document.getElementById('goalTitleInput').value = '';
+            document.getElementById('goalDeadlineInput').value = '';
+            document.getElementById('goalInitProgress').value = 0;
+            saveGoals();
+        }
+
+        function adjustGoalProgress(id, delta) {
+            const g = goals.find(item => item.id === id);
+            if (!g) return;
+            g.progress = Math.min(100, Math.max(0, g.progress + delta));
+            if (g.progress >= 100) {
+                const completedTitle = g.title;
+                deleteGoal(id);
+                closeAllDrawers();
+                triggerVictoryDuck(completedTitle);
+                return;
+            }
+            saveGoals();
+        }
+
+        function deleteGoal(id) {
+            goals = goals.filter(item => item.id !== id);
+            tasks.forEach(tk => { if (tk.goalId === id) tk.goalId = null; });
+            localStorage.setItem('my_tasks_v1', JSON.stringify(tasks));
+            saveGoals();
+            renderList();
+        }
+
+        function renderGoalsList() {
+            const container = document.getElementById('goalsListContainer');
+            if (!goals.length) {
+                container.innerHTML = `<p style="text-align:center; color:var(--muted); font-size:13px;">${t('noGoalsYet')}</p>`;
+                return;
+            }
+            container.innerHTML = goals.map(g => `
+                <div class="goal-card">
+                    <div class="goal-top">
+                        <div class="goal-name">${g.title}</div>
+                        <button class="del-btn" onclick="deleteGoal(${g.id})">✕</button>
+                    </div>
+                    ${g.deadline ? `<div class="goal-deadline">${t('deadlinePrefix')} ${g.deadline}</div>` : ''}
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width:${g.progress}%"></div>
+                    </div>
+                    <div class="goal-controls">
+                        <span>${g.progress}%</span>
+                        <div class="goal-step-btns">
+                            <button onclick="adjustGoalProgress(${g.id}, -5)">-5%</button>
+                            <button onclick="adjustGoalProgress(${g.id}, 5)">+5%</button>
+                            <button onclick="adjustGoalProgress(${g.id}, 10)">+10%</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderGoalSelectors() {
+            const optionsHtml = `<option value="">${t('noGoalOption')}</option>` +
+                goals.map(g => `<option value="${g.id}">🎯 ${g.title} (${g.progress}%)</option>`).join('');
+            document.getElementById('taskGoalSelect').innerHTML = optionsHtml;
+            document.getElementById('editTaskGoalSelect').innerHTML = optionsHtml;
+        }
+
+        // --- 4. ЭКСПОРТ И ИМПОРТ РЕЗЕРВНОЙ КОПИИ ---
+        function exportBackup() {
+            const backup = {
+                tasks: tasks,
+                goals: goals,
+                stats: statsData,
+                themeId: activeThemeId,
+                customTheme: customThemeVars,
+                lang: currentLang,
+                exportedAt: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tracker_backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.tasks)) {
+                        tasks = data.tasks;
+                        localStorage.setItem('my_tasks_v1', JSON.stringify(tasks));
+                    }
+                    if (Array.isArray(data.goals)) {
+                        goals = data.goals;
+                        localStorage.setItem('my_goals_v4', JSON.stringify(goals));
+                    }
+                    if (data.stats && typeof data.stats === 'object') {
+                        statsData = data.stats;
+                        localStorage.setItem('my_stats_v4', JSON.stringify(statsData));
+                    }
+                    if (data.lang && I18N[data.lang]) {
+                        currentLang = data.lang;
+                        localStorage.setItem('my_lang_v4', currentLang);
+                    }
+                    if (data.customTheme) {
+                        customThemeVars = data.customTheme;
+                        localStorage.setItem('my_custom_theme', JSON.stringify(customThemeVars));
+                    }
+                    if (data.themeId) {
+                        activeThemeId = data.themeId;
+                        localStorage.setItem('my_theme_id', activeThemeId);
+                    }
+                    alert(t('backupLoaded'));
+                    location.reload();
+                } catch (err) {
+                    alert(t('backupError'));
+                }
+            };
+            reader.readAsText(file);
+        }
+        // --- 5. СПИСОК ДЕЛ, ФИЛЬТРЫ, ГРУППИРОВКА И РЕДАКТИРОВАНИЕ ---
+        let currentMode = 'todo';
+        let todoFilter = 'today'; // 'today' | 'all'
+        let selectedDays = [];
+        let editSelectedDays = [];
+        let editingTaskId = null;
+        let tasks = JSON.parse(localStorage.getItem('my_tasks_v1') || '[]');
+
+        if ('Notification' in window && Notification.permission === 'default') {
+            document.getElementById('notifBanner').style.display = 'flex';
+        }
+
+        function requestNotif() {
+            Notification.requestPermission().then(perm => {
+                if (perm === 'granted') document.getElementById('notifBanner').style.display = 'none';
+            });
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        function isTaskScheduledForToday(task) {
+            if (task.mode !== 'todo') return false;
+            const now = new Date();
+            const todayStr = getTodayISO();
+            const weekIndex = (now.getDay() + 6) % 7; // 0=Пн .. 6=Вс
+            const monthDay = now.getDate();
+
+            if (task.repeat === 'daily') return true;
+            if (task.repeat === 'once') return !task.date || task.date === todayStr;
+            if (task.repeat === 'weekly') return Array.isArray(task.days) && task.days.includes(weekIndex);
+            if (task.repeat === 'monthly') return Array.isArray(task.days) && task.days.includes(monthDay);
+            if (task.repeat === 'yearly') return task.date && task.date.slice(5) === todayStr.slice(5);
+            return false;
+        }
+
+        function isTaskDoneToday(task) {
+            return task.lastCompletedDate === getTodayISO();
+        }
+
+        function setTodoFilter(filter) {
+            todoFilter = filter;
+            document.getElementById('filterToday').classList.toggle('active', filter === 'today');
+            document.getElementById('filterAll').classList.toggle('active', filter === 'all');
+            renderList();
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            selectedDays = [];
+            document.getElementById('tabTodo').className = mode === 'todo' ? 'tab active' : 'tab';
+            document.getElementById('tabDone').className = mode === 'done' ? 'tab active done-tab' : 'tab';
+            document.getElementById('tabTimer').className = mode === 'timer' ? 'tab active timer-tab' : 'tab';
+
+            if (mode === 'timer') {
+                document.getElementById('tasksSection').style.display = 'none';
+                document.getElementById('timerSection').style.display = 'block';
+                renderTimerTaskSelector();
+                return;
+            }
+
+            document.getElementById('tasksSection').style.display = 'block';
+            document.getElementById('timerSection').style.display = 'none';
+            document.getElementById('todoFilterTabs').style.display = mode === 'todo' ? 'flex' : 'none';
+            document.getElementById('todoOptions').style.display = mode === 'todo' ? 'block' : 'none';
+            document.getElementById('taskInput').placeholder = mode === 'todo' ? t('phTodo') : t('phDone');
+
+            const btn = document.getElementById('addBtn');
+            btn.textContent = mode === 'todo' ? t('btnAddTodo') : t('btnAddDone');
+            btn.className = mode === 'todo' ? 'primary' : 'primary done-btn';
+            renderList();
+        }
+
+        function renderRepeatDetails(containerId, exactInputId, yearlyInputId, isEdit) {
+            const selectEl = document.getElementById(isEdit ? 'editRepeatType' : 'repeatType');
+            const type = selectEl.value;
+            const container = document.getElementById(containerId);
+            const activeArr = isEdit ? editSelectedDays : selectedDays;
+            if (!isEdit) selectedDays = [];
+            container.innerHTML = '';
+
+            if (type === 'once') {
+                const today = getTodayISO();
+                container.innerHTML = `<input type="date" id="${exactInputId}" value="${today}">`;
+            } else if (type === 'weekly') {
+                const days = t('daysShort');
+                container.innerHTML = `<div class="chips">${days.map((d, idx) =>
+                    `<div class="chip ${activeArr.includes(idx) ? 'selected' : ''}" onclick="toggleChip(this, ${idx}, ${isEdit})">${d}</div>`).join('')}</div>`;
+            } else if (type === 'monthly') {
+                let html = '<div class="chips">';
+                for (let i = 1; i <= 31; i++) {
+                    html += `<div class="chip ${activeArr.includes(i) ? 'selected' : ''}" onclick="toggleChip(this, ${i}, ${isEdit})">${i}</div>`;
+                }
+                html += '</div>';
+                container.innerHTML = html;
+            } else if (type === 'yearly') {
+                container.innerHTML = `<input type="date" id="${yearlyInputId}">`;
+            }
+        }
+
+        function toggleChip(el, val, isEdit) {
+            el.classList.toggle('selected');
+            if (isEdit) {
+                if (editSelectedDays.includes(val)) editSelectedDays = editSelectedDays.filter(x => x !== val);
+                else editSelectedDays.push(val);
+            } else {
+                if (selectedDays.includes(val)) selectedDays = selectedDays.filter(x => x !== val);
+                else selectedDays.push(val);
+            }
+        }
+
+        function normalizeWeekDayIndex(val) {
+            if (typeof val === 'number') return val;
+            const ruMap = { 'Пн': 0, 'Вт': 1, 'Ср': 2, 'Чт': 3, 'Пт': 4, 'Сб': 5, 'Вс': 6 };
+            return ruMap[val] !== undefined ? ruMap[val] : 0;
+        }
+
+        function formatSchedule(item) {
+            if (item.mode === 'done') return `${t('schedDone')}: ${item.createdAt}`;
+            const tm = item.time ? ` ${t('schedAt')} ${item.time}` : '';
+            const daysLabels = t('daysShort');
+            switch (item.repeat) {
+                case 'once': return `${t('schedOnce')} (${item.date || t('schedNoDate')})${tm}`;
+                case 'daily': return `${t('schedDaily')}${tm}`;
+                case 'weekly': {
+                    const names = (item.days || []).map(d => daysLabels[normalizeWeekDayIndex(d)] || d).join(', ');
+                    return `${t('schedWeekly')} (${names || t('schedAnyDay')})${tm}`;
+                }
+                case 'monthly': return `${t('schedMonthly')} (${(item.days || []).join(', ') || '1'} ${t('schedDaySuffix')})${tm}`;
+                case 'yearly': return `${t('schedYearly')} (${item.date ? item.date.slice(5) : ''})${tm}`;
+                default: return '';
+            }
+        }
+
+        function addItem() {
+            const title = document.getElementById('taskInput').value.trim();
+            if (!title) return;
+
+            const repeat = document.getElementById('repeatType').value;
+            const time = document.getElementById('taskTime').value;
+            let date = '';
+            if (repeat === 'once' && document.getElementById('exactDate')) date = document.getElementById('exactDate').value;
+            if (repeat === 'yearly' && document.getElementById('yearlyDate')) date = document.getElementById('yearlyDate').value;
+
+            const goalIdVal = document.getElementById('taskGoalSelect').value;
+            const goalId = goalIdVal ? Number(goalIdVal) : null;
+            const goalStep = Math.max(1, Math.min(100, parseInt(document.getElementById('taskGoalStep').value) || 5));
+
+            const now = new Date();
+            const newItem = {
+                id: Date.now(),
+                mode: currentMode,
+                title,
+                repeat,
+                time,
+                date,
+                days: [...selectedDays],
+                goalId,
+                goalStep,
+                doneDateISO: currentMode === 'done' ? getTodayISO() : '',
+                createdAt: now.toLocaleString(currentLang, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                lastNotified: '',
+                lastCompletedDate: ''
+            };
+
+            tasks.unshift(newItem);
+            if (currentMode === 'done') {
+                recordWinInStats();
+            }
+            saveAndRender();
+            document.getElementById('taskInput').value = '';
+            selectedDays = [];
+            renderRepeatDetails('repeatDetails', 'exactDate', 'yearlyDate', false);
+        }
+
+        let statsData = JSON.parse(localStorage.getItem('my_stats_v4') || '{"total":0,"dates":[]}');
+
+        function recordWinInStats() {
+            const todayISO = getTodayISO();
+            statsData.total = (statsData.total || 0) + 1;
+            if (!Array.isArray(statsData.dates)) statsData.dates = [];
+            if (!statsData.dates.includes(todayISO)) {
+                statsData.dates.push(todayISO);
+            }
+            localStorage.setItem('my_stats_v4', JSON.stringify(statsData));
+        }
+
+        function cleanupOldDoneTasks() {
+            const todayISO = getTodayISO();
+            const beforeLen = tasks.length;
+            tasks = tasks.filter(tk => tk.mode !== 'done' || tk.doneDateISO === todayISO);
+            if (tasks.length !== beforeLen) {
+                localStorage.setItem('my_tasks_v1', JSON.stringify(tasks));
+            }
+        }
+
+        function completeItem(id) {
+            const index = tasks.findIndex(tk => tk.id === id);
+            if (index === -1) return;
+            const task = tasks[index];
+            const todayISO = getTodayISO();
+            const nowStr = new Date().toLocaleString(currentLang, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+            recordWinInStats();
+
+            if (task.goalId) {
+                adjustGoalProgress(task.goalId, task.goalStep || 5);
+            }
+
+            if (task.repeat === 'once') {
+                task.mode = 'done';
+                task.createdAt = nowStr;
+                task.doneDateISO = todayISO;
+            } else {
+                task.lastCompletedDate = todayISO;
+                tasks.unshift({
+                    id: Date.now(),
+                    mode: 'done',
+                    title: task.title,
+                    goalId: task.goalId || null,
+                    createdAt: nowStr,
+                    doneDateISO: todayISO
+                });
+            }
+
+            saveAndRender();
+
+            const remainingToday = tasks.filter(tk => isTaskScheduledForToday(tk) && !isTaskDoneToday(tk));
+            if (remainingToday.length === 0) {
+                triggerVictoryDuck();
+            }
+        }
+
+        function deleteItem(id) {
+            tasks = tasks.filter(tk => tk.id !== id);
+            saveAndRender();
+        }
+
+        // --- МОДАЛЬНОЕ РЕДАКТИРОВАНИЕ ---
+        function openEditModal(id) {
+            const task = tasks.find(tk => tk.id === id);
+            if (!task) return;
+            editingTaskId = id;
+            document.getElementById('editTaskTitle').value = task.title;
+            document.getElementById('editRepeatType').value = task.repeat || 'once';
+            document.getElementById('editTaskTime').value = task.time || '09:00';
+            editSelectedDays = Array.isArray(task.days) ? task.days.map(d => task.repeat === 'weekly' ? normalizeWeekDayIndex(d) : d) : [];
+
+            renderRepeatDetails('editRepeatDetails', 'editExactDate', 'editYearlyDate', true);
+            if (task.repeat === 'once' && document.getElementById('editExactDate') && task.date) {
+                document.getElementById('editExactDate').value = task.date;
+            }
+            if (task.repeat === 'yearly' && document.getElementById('editYearlyDate') && task.date) {
+                document.getElementById('editYearlyDate').value = task.date;
+            }
+
+            renderGoalSelectors();
+            document.getElementById('editTaskGoalSelect').value = task.goalId || '';
+            document.getElementById('editTaskGoalStep').value = task.goalStep || 5;
+            document.getElementById('editModal').classList.add('open');
+        }
+
+        function closeEditModal() {
+            editingTaskId = null;
+            document.getElementById('editModal').classList.remove('open');
+        }
+
+        function saveEditedTask() {
+            if (!editingTaskId) return;
+            const task = tasks.find(tk => tk.id === editingTaskId);
+            if (!task) return;
+
+            const newTitle = document.getElementById('editTaskTitle').value.trim();
+            if (!newTitle) return;
+
+            task.title = newTitle;
+            task.repeat = document.getElementById('editRepeatType').value;
+            task.time = document.getElementById('editTaskTime').value;
+            task.days = [...editSelectedDays];
+            task.date = '';
+            if (task.repeat === 'once' && document.getElementById('editExactDate')) {
+                task.date = document.getElementById('editExactDate').value;
+            }
+            if (task.repeat === 'yearly' && document.getElementById('editYearlyDate')) {
+                task.date = document.getElementById('editYearlyDate').value;
+            }
+            const gVal = document.getElementById('editTaskGoalSelect').value;
+            task.goalId = gVal ? Number(gVal) : null;
+            task.goalStep = Math.max(1, Math.min(100, parseInt(document.getElementById('editTaskGoalStep').value) || 5));
+
+            closeEditModal();
+            saveAndRender();
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('my_tasks_v1', JSON.stringify(tasks));
+            renderList();
+            renderTimerTaskSelector();
+            updateProductivityStats();
+        }
+
+        function renderTaskCardHTML(item) {
+            const linkedGoal = item.goalId ? goals.find(g => g.id === item.goalId) : null;
+            return `
+                <div class="item ${item.mode === 'done' ? 'done-item' : ''}">
+                    <div class="item-info">
+                        <div class="item-title">${item.title}</div>
+                        <div class="item-meta">${formatSchedule(item)}</div>
+                        ${linkedGoal ? `<div class="goal-tag">🎯 ${linkedGoal.title} (+${item.goalStep || 5}%)</div>` : ''}
+                    </div>
+                    <div class="item-actions">
+                        ${item.mode === 'todo' ? `<button class="action-mini" onclick="openEditModal(${item.id})" title="Edit">✏️</button>` : ''}
+                        ${item.mode === 'todo' ? `<button class="check-btn" onclick="completeItem(${item.id})" title="Done">✓</button>` : ''}
+                        <button class="del-btn" onclick="deleteItem(${item.id})" title="Delete">✕</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderList() {
+            const container = document.getElementById('listContainer');
+            cleanupOldDoneTasks();
+            if (currentMode === 'todo') {
+                let filtered = tasks.filter(tk => tk.mode === 'todo');
+                if (todoFilter === 'today') {
+                    filtered = filtered.filter(tk => isTaskScheduledForToday(tk) && !isTaskDoneToday(tk));
+                }
+                if (!filtered.length) {
+                    container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:30px;">${t('emptyList')}</p>`;
+                    return;
+                }
+                container.innerHTML = filtered.map(renderTaskCardHTML).join('');
+            } else {
+                // Группировка выполненных дел по датам: Сегодня / Вчера / Ранее
+                const doneTasks = tasks.filter(tk => tk.mode === 'done');
+                if (!doneTasks.length) {
+                    container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:30px;">${t('emptyList')}</p>`;
+                    return;
+                }
+
+                const todayISO = getTodayISO();
+                const yesterdayDate = new Date(Date.now() - 86400000);
+                const yesterdayISO = new Date(yesterdayDate - yesterdayDate.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+
+                const groups = { today: [], yesterday: [], earlier: [] };
+                doneTasks.forEach(item => {
+                    if (item.doneDateISO === todayISO) groups.today.push(item);
+                    else if (item.doneDateISO === yesterdayISO) groups.yesterday.push(item);
+                    else groups.earlier.push(item);
+                });
+
+                let html = '';
+                if (groups.today.length) {
+                    html += `<div class="group-header">${t('groupToday')} (${groups.today.length})</div>` + groups.today.map(renderTaskCardHTML).join('');
+                }
+                if (groups.yesterday.length) {
+                    html += `<div class="group-header">${t('groupYesterday')} (${groups.yesterday.length})</div>` + groups.yesterday.map(renderTaskCardHTML).join('');
+                }
+                if (groups.earlier.length) {
+                    html += `<div class="group-header">${t('groupEarlier')} (${groups.earlier.length})</div>` + groups.earlier.map(renderTaskCardHTML).join('');
+                }
+                container.innerHTML = html;
+            }
+        }
+
+        // --- 6. ПОБЕДНАЯ АНИМАЦИЯ С УТОЧКОЙ И КОНФЕТТИ ---
+        let unusedQuoteIndices = [];
+
+        function getNextUniqueQuote() {
+            const quotes = t('duckQuotes');
+            if (!unusedQuoteIndices.length) {
+                unusedQuoteIndices = quotes.map((_, idx) => idx);
+                for (let i = unusedQuoteIndices.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [unusedQuoteIndices[i], unusedQuoteIndices[j]] = [unusedQuoteIndices[j], unusedQuoteIndices[i]];
+                }
+            }
+            const nextIdx = unusedQuoteIndices.pop();
+            return quotes[nextIdx];
+        }
+
+        function triggerVictoryDuck(completedGoalTitle = '') {
+            const card = document.getElementById('victoryCard');
+            const speechEl = document.getElementById('victorySpeechText');
+            const quote = getNextUniqueQuote();
+
+            if (completedGoalTitle) {
+                card.classList.add('goal-mode');
+                const header = t('goalCompletedTitle').replace('{goal}', completedGoalTitle);
+                speechEl.style.whiteSpace = 'pre-line';
+                speechEl.textContent = header + quote;
+            } else {
+                card.classList.remove('goal-mode');
+                speechEl.style.whiteSpace = 'normal';
+                speechEl.textContent = quote;
+            }
+
+            document.getElementById('victoryOverlay').classList.add('open');
+            spawnConfetti();
+        }
+
+
+        function closeVictoryScreen() {
+            document.getElementById('victoryOverlay').classList.remove('open');
+        }
+
+        function spawnConfetti() {
+            const colors = ['#f4ce15', '#00b894', '#6c5ce7', '#ff7675', '#74b9ff', '#fd79a8'];
+            for (let i = 0; i < 45; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = Math.random() * 100 + 'vw';
+                piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.animationDuration = (1.8 + Math.random() * 1.5) + 's';
+                piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 3400);
+            }
+        }
+
+        // --- 7. ТАЙМЕР ПОМОДОРО (МИНУТЫ + СЕКУНДЫ + ПРИВЯЗКА ДЕЛА) ---
+        let timerState = {
+            phase: 'work',
+            currentCycle: 1,
+            totalCycles: 4,
+            workSeconds: 25 * 60,
+            breakSeconds: 5 * 60,
+            secondsLeft: 25 * 60,
+            isRunning: false,
+            isRinging: false,
+            intervalId: null,
+            ringIntervalId: null
+        };
+
+        let audioCtx = null;
+
+        function renderTimerTaskSelector() {
+            const sel = document.getElementById('timerTaskSelect');
+            const currentVal = sel.value;
+            const todoList = tasks.filter(tk => tk.mode === 'todo');
+            sel.innerHTML = `<option value="">${t('timerNoTask')}</option>` +
+                todoList.map(tk => `<option value="${tk.id}">${tk.title}</option>`).join('');
+            if (todoList.some(tk => String(tk.id) === currentVal)) {
+                sel.value = currentVal;
+            }
+        }
+
+        function playDuckAlarm() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                [0, 0.22].forEach(offset => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(660, now + offset);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + offset + 0.14);
+                    gain.gain.setValueAtTime(0.25, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.18);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.19);
+                });
+            } catch (e) {}
+        }
+
+        function startAlarmLoop() {
+            playDuckAlarm();
+            if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+            clearInterval(timerState.ringIntervalId);
+            timerState.ringIntervalId = setInterval(() => {
+                playDuckAlarm();
+                if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+            }, 2200);
+        }
+
+        function stopAlarmLoop() {
+            clearInterval(timerState.ringIntervalId);
+            timerState.ringIntervalId = null;
+        }
+
+        function syncTimerSettings() {
+            if (timerState.isRunning || timerState.isRinging) return;
+            const wMin = Math.max(0, parseInt(document.getElementById('workMins').value) || 0);
+            const wSec = Math.max(0, Math.min(59, parseInt(document.getElementById('workSecs').value) || 0));
+            const bMin = Math.max(0, parseInt(document.getElementById('breakMins').value) || 0);
+            const bSec = Math.max(0, Math.min(59, parseInt(document.getElementById('breakSecs').value) || 0));
+            const c = Math.max(1, parseInt(document.getElementById('totalCycles').value) || 4);
+
+            timerState.workSeconds = Math.max(1, wMin * 60 + wSec);
+            timerState.breakSeconds = Math.max(1, bMin * 60 + bSec);
+            timerState.totalCycles = c;
+            timerState.currentCycle = 1;
+            timerState.phase = 'work';
+            timerState.secondsLeft = timerState.workSeconds;
+            renderTimerUI();
+        }
+
+        function toggleTimer() {
+            if (timerState.isRinging) return;
+            document.getElementById('timerCompleteTaskBox').style.display = 'none';
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (timerState.isRunning) {
+                clearInterval(timerState.intervalId);
+                timerState.isRunning = false;
+            } else {
+                timerState.isRunning = true;
+                timerState.intervalId = setInterval(timerTick, 1000);
+            }
+            renderTimerUI();
+        }
+
+        function timerTick() {
+            if (timerState.secondsLeft > 0) {
+                timerState.secondsLeft--;
+                renderTimerUI();
+            } else {
+                clearInterval(timerState.intervalId);
+                timerState.isRunning = false;
+                timerState.isRinging = true;
+                startAlarmLoop();
+
+                if (Notification.permission === 'granted') {
+                    const msg = timerState.phase === 'work'
+                        ? (timerState.currentCycle >= timerState.totalCycles ? t('ringFinalEnd') : t('ringWorkEnd'))
+                        : t('ringBreakEnd');
+                    new Notification(t('notifTimerTitle'), { body: msg });
+                }
+                renderTimerUI();
+            }
+        }
+
+        function acknowledgeRing() {
+            stopAlarmLoop();
+            timerState.isRinging = false;
+
+            if (timerState.phase === 'work') {
+                // После последнего рабочего цикла отдых не включается
+                if (timerState.currentCycle >= timerState.totalCycles) {
+                    const selectedTaskId = document.getElementById('timerTaskSelect').value;
+                    resetTimer();
+                    document.getElementById('timerPhaseLabel').textContent = t('timerAllDone');
+
+                    if (selectedTaskId) {
+                        const tk = tasks.find(item => String(item.id) === selectedTaskId);
+                        if (tk) {
+                            document.getElementById('timerCompleteTaskText').textContent = t('timerAskDone').replace('{task}', tk.title);
+                            document.getElementById('timerCompleteTaskBox').style.display = 'block';
+                        }
+                    }
+                    return;
+                }
+                timerState.phase = 'break';
+                timerState.secondsLeft = timerState.breakSeconds;
+                timerState.isRunning = true;
+                timerState.intervalId = setInterval(timerTick, 1000);
+            } else {
+                timerState.currentCycle++;
+                timerState.phase = 'work';
+                timerState.secondsLeft = timerState.workSeconds;
+                timerState.isRunning = true;
+                timerState.intervalId = setInterval(timerTick, 1000);
+            }
+            renderTimerUI();
+        }
+
+        function completeTimerTask() {
+            const selectedTaskId = Number(document.getElementById('timerTaskSelect').value);
+            dismissTimerTaskBox();
+            if (selectedTaskId) {
+                completeItem(selectedTaskId);
+            }
+        }
+
+        function dismissTimerTaskBox() {
+            document.getElementById('timerCompleteTaskBox').style.display = 'none';
+        }
+
+        function resetTimer() {
+            clearInterval(timerState.intervalId);
+            stopAlarmLoop();
+            timerState.isRunning = false;
+            timerState.isRinging = false;
+            timerState.phase = 'work';
+            timerState.currentCycle = 1;
+            syncTimerSettings();
+        }
+
+        function renderTimerUI() {
+            const mins = String(Math.floor(timerState.secondsLeft / 60)).padStart(2, '0');
+            const secs = String(timerState.secondsLeft % 60).padStart(2, '0');
+            document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
+
+            const duck = document.getElementById('duckEmoji');
+            const phaseLabel = document.getElementById('timerPhaseLabel');
+            const ringBox = document.getElementById('ringAlertBox');
+            const ringText = document.getElementById('ringAlertText');
+            const ringBtn = document.getElementById('ringConfirmBtn');
+            const mainBtn = document.getElementById('timerMainBtn');
+
+            duck.className = 'duck-emoji';
+            if (timerState.isRinging) duck.classList.add('duck-ringing');
+            else if (timerState.isRunning) duck.classList.add('duck-working');
+
+            if (timerState.phase === 'work') {
+                phaseLabel.className = 'timer-status';
+                phaseLabel.textContent = t('timerWorkPhase')
+                    .replace('{c}', timerState.currentCycle)
+                    .replace('{t}', timerState.totalCycles);
+            } else {
+                phaseLabel.className = 'timer-status break-mode';
+                phaseLabel.textContent = t('timerBreakPhase').replace('{c}', timerState.currentCycle);
+            }
+
+            if (timerState.isRinging) {
+                ringBox.style.display = 'block';
+                if (timerState.phase === 'work') {
+                    if (timerState.currentCycle >= timerState.totalCycles) {
+                        ringText.textContent = t('ringFinalEnd');
+                        ringBtn.textContent = t('btnFinishSession');
+                    } else {
+                        ringText.textContent = t('ringWorkEnd');
+                        ringBtn.textContent = t('btnToBreak');
+                    }
+                } else {
+                    ringText.textContent = t('ringBreakEnd');
+                    ringBtn.textContent = t('btnNextCycle').replace('{c}', timerState.currentCycle + 1);
+                }
+            } else {
+                ringBox.style.display = 'none';
+            }
+
+            mainBtn.textContent = timerState.isRunning ? t('btnPause') : t('btnStart');
+            const inputsDisabled = timerState.isRunning || timerState.isRinging;
+            ['workMins', 'workSecs', 'breakMins', 'breakSecs', 'totalCycles', 'timerTaskSelect'].forEach(id => {
+                document.getElementById(id).disabled = inputsDisabled;
+            });
+
+            let dotsHtml = '';
+            for (let i = 1; i <= timerState.totalCycles; i++) {
+                let cls = 'cycle-dot';
+                if (i < timerState.currentCycle || (i === timerState.currentCycle && timerState.phase === 'break')) cls += ' done';
+                else if (i === timerState.currentCycle) cls += ' current';
+                dotsHtml += `<div class="${cls}"></div>`;
+            }
+            document.getElementById('cycleDots').innerHTML = dotsHtml;
+        }
+
+        // --- 8. ПРОВЕРКА ПУШЕЙ ПО РАСПИСАНИЮ ---
+        setInterval(() => {
+            if (Notification.permission !== 'granted') return;
+            const now = new Date();
+            const hhmm = now.toTimeString().slice(0, 5);
+            const todayStr = getTodayISO();
+            const weekIndex = (now.getDay() + 6) % 7;
+            const currentMonthDay = now.getDate();
+
+            tasks.forEach(tk => {
+                if (tk.mode !== 'todo' || tk.time !== hhmm || tk.lastNotified === todayStr + hhmm) return;
+
+                let shouldNotify = false;
+                if (tk.repeat === 'daily') shouldNotify = true;
+                if (tk.repeat === 'once' && tk.date === todayStr) shouldNotify = true;
+                if (tk.repeat === 'weekly' && Array.isArray(tk.days) && tk.days.map(normalizeWeekDayIndex).includes(weekIndex)) shouldNotify = true;
+                if (tk.repeat === 'monthly' && Array.isArray(tk.days) && tk.days.includes(currentMonthDay)) shouldNotify = true;
+                if (tk.repeat === 'yearly' && tk.date && tk.date.slice(5) === todayStr.slice(5)) shouldNotify = true;
+
+                if (shouldNotify) {
+                    tk.lastNotified = todayStr + hhmm;
+                    localStorage.setItem('my_tasks_v1', JSON.stringify(tasks));
+                    new Notification(t('notifReminderTitle'), { body: tk.title });
+                }
+            });
+        }, 15000);
+        // --- СТАТИСТИКА ПРОДУКТИВНОСТИ ---
+        function updateProductivityStats() {
+            cleanupOldDoneTasks();
+            const todayISO = getTodayISO();
+            const todayCount = tasks.filter(tk => tk.mode === 'done' && tk.doneDateISO === todayISO).length;
+
+            const uniqueDates = new Set(statsData.dates || []);
+            let streak = 0;
+            let checkDate = new Date();
+            const todayStr = new Date(checkDate - checkDate.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+
+            if (!uniqueDates.has(todayStr)) {
+                checkDate.setDate(checkDate.getDate() - 1);
+            }
+            while (true) {
+                const iso = new Date(checkDate - checkDate.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+                if (uniqueDates.has(iso)) {
+                    streak++;
+                    checkDate.setDate(checkDate.getDate() - 1);
+                } else {
+                    break;
+                }
+            }
+
+            const labels = {
+                ru: ['Сегодня', 'Дней подряд', 'Всего дел'],
+                en: ['Today', 'Day streak', 'Total done'],
+                es: ['Hoy', 'Racha días', 'Total hecho'],
+                fr: ["Aujourd'hui", 'Jours suivis', 'Total fait'],
+                it: ['Oggi', 'Giorni di fila', 'Totale fatti']
+            }[currentLang] || ['Сегодня', 'Дней подряд', 'Всего дел'];
+
+            document.getElementById('statTodayCount').textContent = todayCount;
+            document.getElementById('statStreakCount').textContent = `${streak} 🔥`;
+            document.getElementById('statTotalCount').textContent = statsData.total || 0;
+
+            document.getElementById('statTodayLbl').textContent = labels[0];
+            document.getElementById('statStreakLbl').textContent = labels[1];
+            document.getElementById('statTotalLbl').textContent = labels[2];
+        }
+
+
+        // --- 9. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАПУСКЕ ---
+        if (activeThemeId === 'custom' && customThemeVars) applyThemeVars(customThemeVars);
+        else applyThemeVars((PRESET_THEMES[activeThemeId] || PRESET_THEMES.dark).vars);
+
+        renderThemeCards();
+        applyTranslations();
+        saveGoals();
+        renderRepeatDetails('repeatDetails', 'exactDate', 'yearlyDate', false);
+        renderList();
+        renderTimerUI();
+        updateProductivityStats();
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    </script>
+</body>
+</html>
+
