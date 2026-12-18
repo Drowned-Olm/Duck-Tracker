@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.drowned_olm.twa",
+        "sha256_cert_fingerprints": ["5C:86:AB:D9:BF:67:93:BB:BD:40:DE:1C:62:C1:6C:E1:83:92:55:32:DD:7C:28:EC:78:FB:3E:96:2E:D6:9F:A1"]
+      }
+    }]
