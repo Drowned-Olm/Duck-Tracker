@@ -310,10 +310,14 @@
                 </div>
             </div>
 
-            <div class="row" id="timerControls">
-                <button id="timerMainBtn" class="primary" onclick="toggleTimer()" data-i18n="btnStart">Старт</button>
-                <button class="secondary" onclick="resetTimer()" data-i18n="btnReset">Сброс</button>
+            <div class="row" id="timerMainControls" style="margin-top: 14px;">
+                <button class="primary" id="timerStartBtn" onclick="toggleTimer()">Старт</button>
+                <button class="secondary-btn" id="timerResetBtn" onclick="resetTimer()" style="width: auto; padding: 0 18px; margin-bottom: 0;">↺</button>
             </div>
+            <button class="primary" id="timerAckBtn" onclick="acknowledgeTimerAlarm()" style="display: none; margin-top: 14px; background: var(--danger); color: #fff; font-size: 17px;">
+                🔔 Принять и продолжить
+            </button>
+
         </div>
     </div>
 
