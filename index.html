@@ -266,10 +266,18 @@
             </select>
 
             <!-- Плашка реакции на звонок -->
-            <div id="ringAlertBox" class="ring-alert" style="display:none;">
-                <div id="ringAlertText" class="ring-alert-title">Кря! Время вышло!</div>
-                <button id="ringConfirmBtn" onclick="acknowledgeRing()">Начать отдых</button>
+                       <div id="ringAlertBox" class="ring-alert" style="display: none;">
+                <div id="ringAlertText" style="font-weight: 700; margin-bottom: 10px;">Время вышло!</div>
+                <button id="ringConfirmBtn" class="primary" onclick="acknowledgeRing()" style="background: var(--danger); color: #fff;">Понял, дальше!</button>
             </div>
+
+            <div class="row" id="timerControls" style="margin-top: 14px;">
+                <button id="timerMainBtn" class="primary" onclick="toggleTimer()" data-i18n="btnStart">Старт</button>
+                <button class="secondary-btn" onclick="resetTimer()" data-i18n="btnReset">Сброс</button>
+            </div>
+        </div>
+    </div>
+
 
             <!-- Предложение закрыть привязанную задачу после всех циклов -->
             <div id="timerCompleteTaskBox" class="ring-alert" style="display:none; background: var(--done); color: var(--done-text);">
@@ -1759,12 +1767,16 @@
             renderTimerUI();
         }
 
-        function toggleTimer() {
+                function toggleTimer() {
             if (timerState.isRinging) return;
             document.getElementById('timerCompleteTaskBox').style.display = 'none';
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            clearInterval(timerState.intervalId);
+            timerState.intervalId = null;
+
             if (timerState.isRunning) {
-                clearInterval(timerState.intervalId);
                 timerState.isRunning = false;
             } else {
                 timerState.isRunning = true;
@@ -1772,6 +1784,42 @@
             }
             renderTimerUI();
         }
+
+        function acknowledgeRing() {
+            stopAlarmLoop();
+            clearInterval(timerState.intervalId);
+            timerState.intervalId = null;
+            timerState.isRinging = false;
+
+            if (timerState.phase === 'work') {
+                if (timerState.currentCycle >= timerState.totalCycles) {
+                    const selectedTaskId = document.getElementById('timerTaskSelect').value;
+                    resetTimer();
+                    document.getElementById('timerPhaseLabel').textContent = t('timerAllDone');
+
+                    if (selectedTaskId) {
+                        const tk = tasks.find(item => String(item.id) === selectedTaskId);
+                        if (tk) {
+                            document.getElementById('timerCompleteTaskText').textContent = t('timerAskDone').replace('{task}', tk.title);
+                            document.getElementById('timerCompleteTaskBox').style.display = 'block';
+                        }
+                    }
+                    return;
+                }
+                timerState.phase = 'break';
+                timerState.secondsLeft = timerState.breakSeconds;
+                timerState.isRunning = true;
+                timerState.intervalId = setInterval(timerTick, 1000);
+            } else {
+                timerState.currentCycle++;
+                timerState.phase = 'work';
+                timerState.secondsLeft = timerState.workSeconds;
+                timerState.isRunning = true;
+                timerState.intervalId = setInterval(timerTick, 1000);
+            }
+            renderTimerUI();
+        }
+
 
         function timerTick() {
             if (timerState.isRinging) return;
@@ -1812,12 +1860,31 @@
 
 
 
+        function toggleTimer() {
+            if (timerState.isRinging) return;
+            document.getElementById('timerCompleteTaskBox').style.display = 'none';
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            clearInterval(timerState.intervalId);
+            timerState.intervalId = null;
+
+            if (timerState.isRunning) {
+                timerState.isRunning = false;
+            } else {
+                timerState.isRunning = true;
+                timerState.intervalId = setInterval(timerTick, 1000);
+            }
+            renderTimerUI();
+        }
+
         function acknowledgeRing() {
             stopAlarmLoop();
+            clearInterval(timerState.intervalId);
+            timerState.intervalId = null;
             timerState.isRinging = false;
 
             if (timerState.phase === 'work') {
-                // После последнего рабочего цикла отдых не включается
                 if (timerState.currentCycle >= timerState.totalCycles) {
                     const selectedTaskId = document.getElementById('timerTaskSelect').value;
                     resetTimer();
@@ -1845,6 +1912,7 @@
             }
             renderTimerUI();
         }
+
 
         function completeTimerTask() {
             const selectedTaskId = Number(document.getElementById('timerTaskSelect').value);
