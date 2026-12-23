@@ -1661,7 +1661,7 @@
             }
         }
 
-        // --- 7. ТАЙМЕР ПОМОДОРО (МИНУТЫ + СЕКУНДЫ + ПРИВЯЗКА ДЕЛА) ---
+               // --- 7. ТАЙМЕР ПОМОДОРО (ЧИСТАЯ СБОРКА) ---
         let timerState = {
             phase: 'work',
             currentCycle: 1,
@@ -1679,9 +1679,10 @@
 
         function renderTimerTaskSelector() {
             const sel = document.getElementById('timerTaskSelect');
+            if (!sel) return;
             const currentVal = sel.value;
             const todoList = tasks.filter(tk => tk.mode === 'todo');
-            sel.innerHTML = `<option value="">${t('timerNoTask')}</option>` +
+            sel.innerHTML = `<option value="">${t('timerNoTask') || '— Выбрать дело из списка —'}</option>` +
                 todoList.map(tk => `<option value="${tk.id}">${tk.title}</option>`).join('');
             if (todoList.some(tk => String(tk.id) === currentVal)) {
                 sel.value = currentVal;
@@ -1699,7 +1700,7 @@
                     osc.type = 'triangle';
                     osc.frequency.setValueAtTime(660, now + offset);
                     osc.frequency.exponentialRampToValueAtTime(880, now + offset + 0.14);
-                    gain.gain.setValueAtTime(0.25, now + offset);
+                    gain.gain.setValueAtTime(0.3, now + offset);
                     gain.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.18);
                     osc.connect(gain);
                     gain.connect(audioCtx.destination);
@@ -1707,30 +1708,40 @@
                     osc.stop(now + offset + 0.19);
                 });
             } catch (e) {}
+            if (navigator.vibrate) {
+                try { navigator.vibrate([300, 150, 300]); } catch (e) {}
+            }
         }
 
         function startAlarmLoop() {
+            stopAlarmLoop();
             playDuckAlarm();
-            if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
-            clearInterval(timerState.ringIntervalId);
-            timerState.ringIntervalId = setInterval(() => {
-                playDuckAlarm();
-                if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
-            }, 2200);
+            timerState.ringIntervalId = setInterval(playDuckAlarm, 1800);
         }
 
         function stopAlarmLoop() {
-            clearInterval(timerState.ringIntervalId);
-            timerState.ringIntervalId = null;
+            if (timerState.ringIntervalId) {
+                clearInterval(timerState.ringIntervalId);
+                timerState.ringIntervalId = null;
+            }
+            if (navigator.vibrate) {
+                try { navigator.vibrate(0); } catch (e) {}
+            }
         }
 
         function syncTimerSettings() {
             if (timerState.isRunning || timerState.isRinging) return;
-            const wMin = Math.max(0, parseInt(document.getElementById('workMins').value) || 0);
-            const wSec = Math.max(0, Math.min(59, parseInt(document.getElementById('workSecs').value) || 0));
-            const bMin = Math.max(0, parseInt(document.getElementById('breakMins').value) || 0);
-            const bSec = Math.max(0, Math.min(59, parseInt(document.getElementById('breakSecs').value) || 0));
-            const c = Math.max(1, parseInt(document.getElementById('totalCycles').value) || 4);
+            const wMinEl = document.getElementById('workMins');
+            const wSecEl = document.getElementById('workSecs');
+            const bMinEl = document.getElementById('breakMins');
+            const bSecEl = document.getElementById('breakSecs');
+            const cycEl = document.getElementById('totalCycles');
+
+            const wMin = wMinEl ? Math.max(0, parseInt(wMinEl.value) || 0) : 25;
+            const wSec = wSecEl ? Math.max(0, Math.min(59, parseInt(wSecEl.value) || 0)) : 0;
+            const bMin = bMinEl ? Math.max(0, parseInt(bMinEl.value) || 0) : 5;
+            const bSec = bSecEl ? Math.max(0, Math.min(59, parseInt(bSecEl.value) || 0)) : 0;
+            const c = cycEl ? Math.max(1, parseInt(cycEl.value) || 4) : 4;
 
             timerState.workSeconds = Math.max(1, wMin * 60 + wSec);
             timerState.breakSeconds = Math.max(1, bMin * 60 + bSec);
@@ -1741,59 +1752,30 @@
             renderTimerUI();
         }
 
-                function toggleTimer() {
+        function toggleTimer() {
             if (timerState.isRinging) return;
-            document.getElementById('timerCompleteTaskBox').style.display = 'none';
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const askBox = document.getElementById('timerCompleteTaskBox');
+            if (askBox) askBox.style.display = 'none';
 
-            clearInterval(timerState.intervalId);
-            timerState.intervalId = null;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) {}
+
+            if (timerState.intervalId) {
+                clearInterval(timerState.intervalId);
+                timerState.intervalId = null;
+            }
 
             if (timerState.isRunning) {
                 timerState.isRunning = false;
             } else {
+                if (timerState.secondsLeft <= 0) syncTimerSettings();
                 timerState.isRunning = true;
                 timerState.intervalId = setInterval(timerTick, 1000);
             }
             renderTimerUI();
         }
-
-        function acknowledgeRing() {
-            stopAlarmLoop();
-            clearInterval(timerState.intervalId);
-            timerState.intervalId = null;
-            timerState.isRinging = false;
-
-            if (timerState.phase === 'work') {
-                if (timerState.currentCycle >= timerState.totalCycles) {
-                    const selectedTaskId = document.getElementById('timerTaskSelect').value;
-                    resetTimer();
-                    document.getElementById('timerPhaseLabel').textContent = t('timerAllDone');
-
-                    if (selectedTaskId) {
-                        const tk = tasks.find(item => String(item.id) === selectedTaskId);
-                        if (tk) {
-                            document.getElementById('timerCompleteTaskText').textContent = t('timerAskDone').replace('{task}', tk.title);
-                            document.getElementById('timerCompleteTaskBox').style.display = 'block';
-                        }
-                    }
-                    return;
-                }
-                timerState.phase = 'break';
-                timerState.secondsLeft = timerState.breakSeconds;
-                timerState.isRunning = true;
-                timerState.intervalId = setInterval(timerTick, 1000);
-            } else {
-                timerState.currentCycle++;
-                timerState.phase = 'work';
-                timerState.secondsLeft = timerState.workSeconds;
-                timerState.isRunning = true;
-                timerState.intervalId = setInterval(timerTick, 1000);
-            }
-            renderTimerUI();
-        }
-
 
         function timerTick() {
             if (timerState.isRinging) return;
@@ -1807,68 +1789,33 @@
                 timerState.isRunning = false;
                 timerState.isRinging = true;
                 startAlarmLoop();
-
-                try {
-                    if ('Notification' in window && Notification.permission === 'granted') {
-                        const msg = timerState.phase === 'work'
-                            ? (timerState.currentCycle >= timerState.totalCycles ? t('ringFinalEnd') : t('ringWorkEnd'))
-                            : t('ringBreakEnd');
-                        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-                            navigator.serviceWorker.ready.then(reg => {
-                                reg.showNotification(t('notifTimerTitle'), {
-                                    body: msg,
-                                    tag: 'duck-timer-alarm',
-                                    renotify: false,
-                                    vibrate: [300, 150, 300]
-                                });
-                            });
-                        } else {
-                            new Notification(t('notifTimerTitle'), { body: msg, tag: 'duck-timer-alarm' });
-                        }
-                    }
-                } catch (e) {}
-
                 renderTimerUI();
             }
         }
 
-
-
-        function toggleTimer() {
-            if (timerState.isRinging) return;
-            document.getElementById('timerCompleteTaskBox').style.display = 'none';
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-
-            clearInterval(timerState.intervalId);
-            timerState.intervalId = null;
-
-            if (timerState.isRunning) {
-                timerState.isRunning = false;
-            } else {
-                timerState.isRunning = true;
-                timerState.intervalId = setInterval(timerTick, 1000);
-            }
-            renderTimerUI();
-        }
-
         function acknowledgeRing() {
             stopAlarmLoop();
-            clearInterval(timerState.intervalId);
-            timerState.intervalId = null;
+            if (timerState.intervalId) {
+                clearInterval(timerState.intervalId);
+                timerState.intervalId = null;
+            }
             timerState.isRinging = false;
 
             if (timerState.phase === 'work') {
                 if (timerState.currentCycle >= timerState.totalCycles) {
-                    const selectedTaskId = document.getElementById('timerTaskSelect').value;
+                    const sel = document.getElementById('timerTaskSelect');
+                    const selectedTaskId = sel ? sel.value : '';
                     resetTimer();
-                    document.getElementById('timerPhaseLabel').textContent = t('timerAllDone');
+                    const phaseLabel = document.getElementById('timerPhaseLabel');
+                    if (phaseLabel) phaseLabel.textContent = t('timerAllDone') || 'Все циклы завершены!';
 
                     if (selectedTaskId) {
                         const tk = tasks.find(item => String(item.id) === selectedTaskId);
-                        if (tk) {
-                            document.getElementById('timerCompleteTaskText').textContent = t('timerAskDone').replace('{task}', tk.title);
-                            document.getElementById('timerCompleteTaskBox').style.display = 'block';
+                        const askBox = document.getElementById('timerCompleteTaskBox');
+                        const askText = document.getElementById('timerCompleteTaskText');
+                        if (tk && askBox && askText) {
+                            askText.textContent = (t('timerAskDone') || 'Отметить «{task}» выполненным?').replace('{task}', tk.title);
+                            askBox.style.display = 'block';
                         }
                     }
                     return;
@@ -1887,21 +1834,23 @@
             renderTimerUI();
         }
 
-
         function completeTimerTask() {
-            const selectedTaskId = Number(document.getElementById('timerTaskSelect').value);
+            const sel = document.getElementById('timerTaskSelect');
+            const selectedTaskId = sel ? Number(sel.value) : 0;
             dismissTimerTaskBox();
-            if (selectedTaskId) {
-                completeItem(selectedTaskId);
-            }
+            if (selectedTaskId) completeItem(selectedTaskId);
         }
 
         function dismissTimerTaskBox() {
-            document.getElementById('timerCompleteTaskBox').style.display = 'none';
+            const askBox = document.getElementById('timerCompleteTaskBox');
+            if (askBox) askBox.style.display = 'none';
         }
 
         function resetTimer() {
-            clearInterval(timerState.intervalId);
+            if (timerState.intervalId) {
+                clearInterval(timerState.intervalId);
+                timerState.intervalId = null;
+            }
             stopAlarmLoop();
             timerState.isRunning = false;
             timerState.isRinging = false;
@@ -1909,66 +1858,85 @@
             timerState.currentCycle = 1;
             syncTimerSettings();
         }
-
         function renderTimerUI() {
-            const mins = String(Math.floor(timerState.secondsLeft / 60)).padStart(2, '0');
-            const secs = String(timerState.secondsLeft % 60).padStart(2, '0');
-            document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
+            const disp = document.getElementById('timerDisplay');
+            if (disp) {
+                const mins = String(Math.floor(timerState.secondsLeft / 60)).padStart(2, '0');
+                const secs = String(timerState.secondsLeft % 60).padStart(2, '0');
+                disp.textContent = `${mins}:${secs}`;
+            }
 
             const duck = document.getElementById('duckEmoji');
+            if (duck) {
+                duck.className = 'duck-emoji';
+                if (timerState.isRinging) duck.classList.add('duck-ringing');
+                else if (timerState.isRunning) duck.classList.add('duck-working');
+            }
+
             const phaseLabel = document.getElementById('timerPhaseLabel');
+            if (phaseLabel) {
+                if (timerState.phase === 'work') {
+                    phaseLabel.className = 'timer-status';
+                    phaseLabel.textContent = (t('timerWorkPhase') || 'Работа • Цикл {c} из {t}')
+                        .replace('{c}', timerState.currentCycle)
+                        .replace('{t}', timerState.totalCycles);
+                } else {
+                    phaseLabel.className = 'timer-status break-mode';
+                    phaseLabel.textContent = (t('timerBreakPhase') || 'Отдых • После цикла {c}')
+                        .replace('{c}', timerState.currentCycle);
+                }
+            }
+
             const ringBox = document.getElementById('ringAlertBox');
             const ringText = document.getElementById('ringAlertText');
             const ringBtn = document.getElementById('ringConfirmBtn');
-            const mainBtn = document.getElementById('timerMainBtn');
-
-            duck.className = 'duck-emoji';
-            if (timerState.isRinging) duck.classList.add('duck-ringing');
-            else if (timerState.isRunning) duck.classList.add('duck-working');
-
-            if (timerState.phase === 'work') {
-                phaseLabel.className = 'timer-status';
-                phaseLabel.textContent = t('timerWorkPhase')
-                    .replace('{c}', timerState.currentCycle)
-                    .replace('{t}', timerState.totalCycles);
-            } else {
-                phaseLabel.className = 'timer-status break-mode';
-                phaseLabel.textContent = t('timerBreakPhase').replace('{c}', timerState.currentCycle);
-            }
-
-            if (timerState.isRinging) {
-                ringBox.style.display = 'block';
-                if (timerState.phase === 'work') {
-                    if (timerState.currentCycle >= timerState.totalCycles) {
-                        ringText.textContent = t('ringFinalEnd');
-                        ringBtn.textContent = t('btnFinishSession');
-                    } else {
-                        ringText.textContent = t('ringWorkEnd');
-                        ringBtn.textContent = t('btnToBreak');
+            if (ringBox) {
+                if (timerState.isRinging) {
+                    ringBox.style.display = 'block';
+                    if (ringText && ringBtn) {
+                        if (timerState.phase === 'work') {
+                            if (timerState.currentCycle >= timerState.totalCycles) {
+                                ringText.textContent = t('ringFinalEnd') || 'Кря! Все рабочие циклы завершены!';
+                                ringBtn.textContent = t('btnFinishSession') || 'Завершить сессию';
+                            } else {
+                                ringText.textContent = t('ringWorkEnd') || 'Кря! Время работы вышло!';
+                                ringBtn.textContent = t('btnToBreak') || 'Перейти к отдыху →';
+                            }
+                        } else {
+                            ringText.textContent = t('ringBreakEnd') || 'Отдых окончен! Пора за дело.';
+                            ringBtn.textContent = (t('btnNextCycle') || 'Начать цикл {c} →').replace('{c}', timerState.currentCycle + 1);
+                        }
                     }
                 } else {
-                    ringText.textContent = t('ringBreakEnd');
-                    ringBtn.textContent = t('btnNextCycle').replace('{c}', timerState.currentCycle + 1);
+                    ringBox.style.display = 'none';
                 }
-            } else {
-                ringBox.style.display = 'none';
             }
 
-            mainBtn.textContent = timerState.isRunning ? t('btnPause') : t('btnStart');
+            const mainBtn = document.getElementById('timerMainBtn');
+            if (mainBtn) {
+                mainBtn.textContent = timerState.isRunning ? (t('btnPause') || 'Пауза') : (t('btnStart') || 'Старт');
+            }
+
             const inputsDisabled = timerState.isRunning || timerState.isRinging;
             ['workMins', 'workSecs', 'breakMins', 'breakSecs', 'totalCycles', 'timerTaskSelect'].forEach(id => {
-                document.getElementById(id).disabled = inputsDisabled;
+                const el = document.getElementById(id);
+                if (el) el.disabled = inputsDisabled;
             });
 
-            let dotsHtml = '';
-            for (let i = 1; i <= timerState.totalCycles; i++) {
-                let cls = 'cycle-dot';
-                if (i < timerState.currentCycle || (i === timerState.currentCycle && timerState.phase === 'break')) cls += ' done';
-                else if (i === timerState.currentCycle) cls += ' current';
-                dotsHtml += `<div class="${cls}"></div>`;
+            const dotsEl = document.getElementById('cycleDots');
+            if (dotsEl) {
+                let dotsHtml = '';
+                for (let i = 1; i <= timerState.totalCycles; i++) {
+                    let cls = 'cycle-dot';
+                    if (i < timerState.currentCycle || (i === timerState.currentCycle && timerState.phase === 'break')) cls += ' done';
+                    else if (i === timerState.currentCycle) cls += ' current';
+                    dotsHtml += `<div class="${cls}"></div>`;
+                }
+                dotsEl.innerHTML = dotsHtml;
             }
-            document.getElementById('cycleDots').innerHTML = dotsHtml;
         }
+
+
 
         // --- 8. ПРОВЕРКА ПУШЕЙ ПО РАСПИСАНИЮ ---
         setInterval(() => {
