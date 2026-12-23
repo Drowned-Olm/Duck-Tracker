@@ -315,10 +315,6 @@
                 <button id="ringConfirmBtn" class="primary" onclick="acknowledgeRing()" style="background: var(--danger); color: #fff;">Понял, дальше!</button>
             </div>
 
-            <div class="row" id="timerControls" style="margin-top: 14px;">
-                <button id="timerMainBtn" class="primary" onclick="toggleTimer()" data-i18n="btnStart">Старт</button>
-                <button class="secondary-btn" onclick="resetTimer()" data-i18n="btnReset">Сброс</button>
-            </div>
     </div>
 
     <!-- Общий затемняющий фон для боковых меню -->
@@ -1778,11 +1774,14 @@
         }
 
         function timerTick() {
+            if (timerState.isRinging) return;
+
             if (timerState.secondsLeft > 0) {
                 timerState.secondsLeft--;
                 renderTimerUI();
             } else {
                 clearInterval(timerState.intervalId);
+                timerState.intervalId = null;
                 timerState.isRunning = false;
                 timerState.isRinging = true;
                 startAlarmLoop();
@@ -1794,10 +1793,15 @@
                             : t('ringBreakEnd');
                         if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
                             navigator.serviceWorker.ready.then(reg => {
-                                reg.showNotification(t('notifTimerTitle'), { body: msg, vibrate: [300, 150, 300] });
+                                reg.showNotification(t('notifTimerTitle'), {
+                                    body: msg,
+                                    tag: 'duck-timer-alarm',
+                                    renotify: false,
+                                    vibrate: [300, 150, 300]
+                                });
                             });
                         } else {
-                            new Notification(t('notifTimerTitle'), { body: msg });
+                            new Notification(t('notifTimerTitle'), { body: msg, tag: 'duck-timer-alarm' });
                         }
                     }
                 } catch (e) {}
@@ -1805,6 +1809,7 @@
                 renderTimerUI();
             }
         }
+
 
 
         function acknowledgeRing() {
