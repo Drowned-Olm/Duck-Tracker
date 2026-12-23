@@ -949,12 +949,16 @@
         }
 
         function selectTheme(id) {
+            if (id !== 'custom' && !PRESET_THEMES[id]) {
+                id = 'dark';
+            }
             activeThemeId = id;
             localStorage.setItem('my_theme_id', id);
             const v = id === 'custom' && customThemeVars ? customThemeVars : PRESET_THEMES[id].vars;
             applyThemeVars(v);
             renderThemeGrid();
         }
+
 
         function applyCustomColor(key, hex) {
             const base = customThemeVars || { ...(PRESET_THEMES[activeThemeId]?.vars || PRESET_THEMES.dark.vars) };
