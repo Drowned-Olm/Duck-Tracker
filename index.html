@@ -1144,3 +1144,710 @@
             reader.readAsText(file);
             event.target.value = '';
         }
+
+
+        // --- 6. ПОБЕДНАЯ АНИМАЦИЯ С УТОЧКОЙ И КОНФЕТТИ ---
+        let unusedQuoteIndices = [];
+
+        function getNextUniqueQuote() {
+            const quotes = t('duckQuotes');
+            if (!unusedQuoteIndices.length) {
+                unusedQuoteIndices = quotes.map((_, idx) => idx);
+                for (let i = unusedQuoteIndices.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [unusedQuoteIndices[i], unusedQuoteIndices[j]] = [unusedQuoteIndices[j], unusedQuoteIndices[i]];
+                }
+            }
+            const nextIdx = unusedQuoteIndices.pop();
+            return quotes[nextIdx];
+        }
+
+        function triggerVictoryDuck(completedGoalTitle = '') {
+            const card = document.getElementById('victoryCard');
+            const speechEl = document.getElementById('victorySpeechText');
+            const quote = getNextUniqueQuote();
+
+            if (completedGoalTitle) {
+                card.classList.add('goal-mode');
+                const header = t('goalCompletedTitle').replace('{goal}', completedGoalTitle);
+                speechEl.style.whiteSpace = 'pre-line';
+                speechEl.textContent = header + quote;
+            } else {
+                card.classList.remove('goal-mode');
+                speechEl.style.whiteSpace = 'normal';
+                speechEl.textContent = quote;
+            }
+
+            document.getElementById('victoryOverlay').classList.add('open');
+            spawnConfetti();
+        }
+
+        function closeVictoryScreen() {
+            document.getElementById('victoryOverlay').classList.remove('open');
+            document.querySelectorAll('.confetti-piece').forEach(el => el.remove());
+        }
+
+        function spawnConfetti() {
+            document.querySelectorAll('.confetti-piece').forEach(el => el.remove());
+            const colors = ['#6c5ce7', '#00b894', '#feca57', '#ff7675', '#74b9ff', '#fd79a8'];
+            for (let i = 0; i < 45; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = Math.random() * 100 + 'vw';
+                piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.animationDuration = (Math.random() * 1.5 + 1.5) + 's';
+                piece.style.animationDelay = (Math.random() * 0.4) + 's';
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 3500);
+            }
+        }
+
+        // --- 7. СПИСКИ ДЕЛ, ФИЛЬТРЫ, РЕДАКТИРОВАНИЕ И СТАТИСТИКА ---
+        let currentMode = 'todo';
+        let todoFilter = 'today';
+        let selectedDays = [];
+        let editSelectedDays = [];
+        let editingTaskId = null;
+        let tasks = JSON.parse(localStorage.getItem('my_tasks_v1') || '[]');
+
+        if ('Notification' in window && Notification.permission === 'default') {
+            document.getElementById('notifBanner').style.display = 'flex';
+        }
+
+        function requestNotif() {
+            Notification.requestPermission().then(perm => {
+                if (perm === 'granted') document.getElementById('notifBanner').style.display = 'none';
+            });
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        }
+
+        function getYesterdayISO() {
+            const d = new Date();
+            d.setDate(d.getDate() - 1);
+            return new Date(d - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        }
+
+        function recordWinInStats() {
+            const todayISO = getTodayISO();
+            statsData.total = (statsData.total || 0) + 1;
+            if (!Array.isArray(statsData.dates)) statsData.dates = [];
+            if (!statsData.dates.includes(todayISO)) {
+                statsData.dates.push(todayISO);
+            }
+            localStorage.setItem('my_stats_v4', JSON.stringify(statsData));
+        }
+
+        function cleanupOldDoneTasks() {
+            const todayISO = getTodayISO();
+            const beforeLen = tasks.length;
+            tasks = tasks.filter(tk => tk.mode !== 'done' || tk.doneDateISO === todayISO);
+            if (tasks.length !== beforeLen) {
+                localStorage.setItem('my_tasks_v1', JSON.stringify(tasks));
+            }
+        }
+
+        function updateProductivityStats() {
+            cleanupOldDoneTasks();
+            const todayISO = getTodayISO();
+            const todayCount = tasks.filter(tk => tk.mode === 'done' && tk.doneDateISO === todayISO).length;
+
+            const uniqueDates = new Set(statsData.dates || []);
+            let streak = 0;
+            let checkDate = new Date();
+            const todayStr = new Date(checkDate - checkDate.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+
+            if (!uniqueDates.has(todayStr)) {
+                checkDate.setDate(checkDate.getDate() - 1);
+            }
+            while (true) {
+                const iso = new Date(checkDate - checkDate.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+                if (uniqueDates.has(iso)) {
+                    streak++;
+                    checkDate.setDate(checkDate.getDate() - 1);
+                } else {
+                    break;
+                }
+            }
+
+            const labels = {
+                ru: ['Сегодня', 'Дней подряд', 'Всего дел'],
+                en: ['Today', 'Day streak', 'Total done'],
+                es: ['Hoy', 'Racha días', 'Total hecho'],
+                fr: ["Aujourd'hui", 'Jours suivis', 'Total fait'],
+                it: ['Oggi', 'Giorni di fila', 'Totale fatti']
+            }[currentLang] || ['Сегодня', 'Дней подряд', 'Всего дел'];
+
+            document.getElementById('statTodayCount').textContent = todayCount;
+            document.getElementById('statStreakCount').textContent = `${streak} 🔥`;
+            document.getElementById('statTotalCount').textContent = statsData.total || 0;
+
+            document.getElementById('statTodayLbl').textContent = labels[0];
+            document.getElementById('statStreakLbl').textContent = labels[1];
+            document.getElementById('statTotalLbl').textContent = labels[2];
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            selectedDays = [];
+            document.getElementById('tabTodo').className = mode === 'todo' ? 'tab active' : 'tab';
+            document.getElementById('tabDone').className = mode === 'done' ? 'tab active done-tab' : 'tab';
+            document.getElementById('tabTimer').className = mode === 'timer' ? 'tab active' : 'tab';
+
+            if (mode === 'timer') {
+                document.getElementById('tasksView').style.display = 'none';
+                document.getElementById('timerView').style.display = 'block';
+                renderTimerTaskSelector();
+                renderTimerUI();
+            } else {
+                document.getElementById('timerView').style.display = 'none';
+                document.getElementById('tasksView').style.display = 'block';
+                document.getElementById('todoSubtabs').style.display = mode === 'todo' ? 'flex' : 'none';
+                document.getElementById('todoOptions').style.display = mode === 'todo' ? 'block' : 'none';
+                document.getElementById('taskInput').placeholder = mode === 'todo' ? t('placeTodo') : t('placeDone');
+
+                const btn = document.getElementById('addBtn');
+                btn.textContent = mode === 'todo' ? t('btnAddPlan') : t('btnAddDone');
+                btn.className = mode === 'todo' ? 'primary' : 'primary done-btn';
+                renderList();
+            }
+        }
+
+        function switchTodoFilter(filter) {
+            todoFilter = filter;
+            document.getElementById('subToday').className = filter === 'today' ? 'subtab active' : 'subtab';
+            document.getElementById('subAll').className = filter === 'all' ? 'subtab active' : 'subtab';
+            renderList();
+        }
+
+        function renderRepeatDetails(containerId, dateInputId, yearlyInputId, isEdit, prefill = {}) {
+            const typeEl = document.getElementById(isEdit ? 'editRepeatType' : 'repeatType');
+            const type = typeEl.value;
+            const container = document.getElementById(containerId);
+            if (!isEdit) selectedDays = [];
+            else editSelectedDays = prefill.days ? [...prefill.days] : [];
+
+            container.innerHTML = '';
+            const targetArr = isEdit ? editSelectedDays : selectedDays;
+
+            if (type === 'once') {
+                const val = prefill.date || getTodayISO();
+                container.innerHTML = `<input type="date" id="${dateInputId}" value="${val}">`;
+            } else if (type === 'weekly') {
+                const days = t('weekDays');
+                container.innerHTML = `<div class="chips">${days.map((d, idx) => {
+                    const isSel = targetArr.includes(idx);
+                    return `<div class="chip ${isSel ? 'selected' : ''}" onclick="toggleChip(this, ${idx}, ${isEdit})">${d}</div>`;
+                }).join('')}</div>`;
+            } else if (type === 'monthly') {
+                let html = '<div class="chips">';
+                for (let i = 1; i <= 31; i++) {
+                    const isSel = targetArr.includes(i);
+                    html += `<div class="chip ${isSel ? 'selected' : ''}" onclick="toggleChip(this, ${i}, ${isEdit})">${i}</div>`;
+                }
+                html += '</div>';
+                container.innerHTML = html;
+            } else if (type === 'yearly') {
+                const val = prefill.date || getTodayISO();
+                container.innerHTML = `<input type="date" id="${yearlyInputId}" value="${val}">`;
+            }
+        }
+
+        function toggleChip(el, val, isEdit) {
+            el.classList.toggle('selected');
+            let arr = isEdit ? editSelectedDays : selectedDays;
+            if (arr.includes(val)) arr = arr.filter(x => x !== val);
+            else arr.push(val);
+            if (isEdit) editSelectedDays = arr;
+            else selectedDays = arr;
+        }
+
+        function isTaskScheduledForToday(item) {
+            if (item.mode !== 'todo') return false;
+            const todayISO = getTodayISO();
+            const now = new Date();
+            const monBasedDay = (now.getDay() + 6) % 7;
+            const monthDay = now.getDate();
+
+            switch (item.repeat) {
+                case 'once': return !item.date || item.date === todayISO;
+                case 'daily': return true;
+                case 'weekly': return !item.days || !item.days.length || item.days.includes(monBasedDay);
+                case 'monthly': return !item.days || !item.days.length || item.days.includes(monthDay);
+                case 'yearly': return item.date && item.date.slice(5) === todayISO.slice(5);
+                default: return true;
+            }
+        }
+
+        function isTaskDoneToday(item) {
+            return item.lastCompletedDate === getTodayISO();
+        }
+
+        function formatSchedule(item) {
+            if (item.mode === 'done') return `${t('schedDone')}: ${item.createdAt}`;
+            const timeStr = item.time ? ` • ${item.time}` : '';
+            const weekNames = t('weekDays');
+            switch (item.repeat) {
+                case 'once': return `${t('schedOnce')} (${item.date || '—'})${timeStr}`;
+                case 'daily': return `${t('schedDaily')}${timeStr}`;
+                case 'weekly': {
+                    const names = (item.days || []).map(idx => weekNames[idx] || idx).join(', ');
+                    return `${t('schedWeekly')} (${names || '—'})${timeStr}`;
+                }
+                case 'monthly': return `${t('schedMonthly')} (${(item.days || []).join(', ') || '1'})${timeStr}`;
+                case 'yearly': return `${t('schedYearly')} (${item.date ? item.date.slice(5) : ''})${timeStr}`;
+                default: return '';
+            }
+        }
+
+        function addItem() {
+            const title = document.getElementById('taskInput').value.trim();
+            if (!title) return;
+
+            const repeat = document.getElementById('repeatType').value;
+            const time = document.getElementById('taskTime').value;
+            let date = '';
+            if (repeat === 'once' && document.getElementById('exactDate')) date = document.getElementById('exactDate').value;
+            if (repeat === 'yearly' && document.getElementById('yearlyDate')) date = document.getElementById('yearlyDate').value;
+
+            const goalIdVal = document.getElementById('taskGoalSelect').value;
+            const goalStepVal = Math.max(1, parseInt(document.getElementById('taskGoalStep').value) || 5);
+            const todayISO = getTodayISO();
+
+            const newItem = {
+                id: Date.now(),
+                mode: currentMode,
+                title,
+                repeat,
+                time,
+                date,
+                days: [...selectedDays],
+                goalId: goalIdVal ? Number(goalIdVal) : null,
+                goalStep: goalStepVal,
+                createdAt: new Date().toLocaleString(currentLang, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                doneDateISO: currentMode === 'done' ? todayISO : null,
+                lastCompletedDate: '',
+                lastNotified: ''
+            };
+
+            tasks.unshift(newItem);
+            if (currentMode === 'done') {
+                recordWinInStats();
+            }
+            saveAndRender();
+            document.getElementById('taskInput').value = '';
+        }
+
+        function completeItem(id) {
+            const index = tasks.findIndex(tk => tk.id === id);
+            if (index === -1) return;
+            const task = tasks[index];
+            const todayISO = getTodayISO();
+            const nowStr = new Date().toLocaleString(currentLang, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+            recordWinInStats();
+
+            if (task.goalId) {
+                adjustGoalProgress(task.goalId, task.goalStep || 5);
+            }
+
+            if (task.repeat === 'once') {
+                task.mode = 'done';
+                task.createdAt = nowStr;
+                task.doneDateISO = todayISO;
+            } else {
+                task.lastCompletedDate = todayISO;
+                tasks.unshift({
+                    id: Date.now(),
+                    mode: 'done',
+                    title: task.title,
+                    goalId: task.goalId || null,
+                    createdAt: nowStr,
+                    doneDateISO: todayISO
+                });
+            }
+
+            saveAndRender();
+
+            const remainingToday = tasks.filter(tk => isTaskScheduledForToday(tk) && !isTaskDoneToday(tk));
+            if (remainingToday.length === 0) {
+                triggerVictoryDuck();
+            }
+        }
+
+        function openEditModal(id) {
+            const tk = tasks.find(item => item.id === id);
+            if (!tk) return;
+            editingTaskId = id;
+            document.getElementById('editTaskTitle').value = tk.title;
+            document.getElementById('editRepeatType').value = tk.repeat || 'once';
+            document.getElementById('editTaskTime').value = tk.time || '09:00';
+            document.getElementById('editTaskGoalSelect').value = tk.goalId || '';
+            document.getElementById('editTaskGoalStep').value = tk.goalStep || 5;
+
+            renderRepeatDetails('editRepeatDetails', 'editExactDate', 'editYearlyDate', true, tk);
+            document.getElementById('backdrop').classList.add('open');
+            document.getElementById('editModal').classList.add('open');
+        }
+
+        function closeEditModal() {
+            closeAllDrawers();
+        }
+
+        function saveEditedTask() {
+            const tk = tasks.find(item => item.id === editingTaskId);
+            if (!tk) return;
+            const newTitle = document.getElementById('editTaskTitle').value.trim();
+            if (!newTitle) return;
+
+            tk.title = newTitle;
+            tk.repeat = document.getElementById('editRepeatType').value;
+            tk.time = document.getElementById('editTaskTime').value;
+            tk.days = [...editSelectedDays];
+
+            if (tk.repeat === 'once' && document.getElementById('editExactDate')) tk.date = document.getElementById('editExactDate').value;
+            else if (tk.repeat === 'yearly' && document.getElementById('editYearlyDate')) tk.date = document.getElementById('editYearlyDate').value;
+            else tk.date = '';
+
+            const gVal = document.getElementById('editTaskGoalSelect').value;
+            tk.goalId = gVal ? Number(gVal) : null;
+            tk.goalStep = Math.max(1, parseInt(document.getElementById('editTaskGoalStep').value) || 5);
+
+            closeAllDrawers();
+            saveAndRender();
+        }
+
+        function deleteItem(id) {
+            tasks = tasks.filter(tk => tk.id !== id);
+            saveAndRender();
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('my_tasks_v1', JSON.stringify(tasks));
+            renderList();
+            renderTimerTaskSelector();
+            updateProductivityStats();
+        }
+
+        function renderTaskCard(item) {
+            const isDone = item.mode === 'done';
+            const doneToday = !isDone && isTaskDoneToday(item);
+            const linkedGoal = item.goalId ? goals.find(g => g.id === item.goalId) : null;
+
+            return `
+                <div class="item ${isDone ? 'done-item' : ''}">
+                    ${!isDone ? `<button class="action-btn check-btn ${doneToday ? 'checked' : ''}" onclick="completeItem(${item.id})" title="Выполнить">✓</button>` : ''}
+                    <div class="item-content">
+                        <div class="item-title" style="${doneToday ? 'text-decoration:line-through; opacity:0.65;' : ''}">${item.title}</div>
+                        <div class="item-meta">${formatSchedule(item)}</div>
+                        ${linkedGoal ? `<div class="goal-badge">🎯 ${linkedGoal.title} (+${item.goalStep || 5}%)</div>` : ''}
+                    </div>
+                    <div class="item-actions">
+                        ${!isDone ? `<button class="action-btn" onclick="openEditModal(${item.id})" title="Редактировать">✏️</button>` : ''}
+                        <button class="action-btn del-btn" onclick="deleteItem(${item.id})" title="Удалить">✕</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderList() {
+            cleanupOldDoneTasks();
+            const container = document.getElementById('listContainer');
+
+            if (currentMode === 'todo') {
+                let list = tasks.filter(tk => tk.mode === 'todo');
+                if (todoFilter === 'today') {
+                    list = list.filter(tk => isTaskScheduledForToday(tk));
+                }
+                if (!list.length) {
+                    container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:30px;">${t('emptyList')}</p>`;
+                    return;
+                }
+                container.innerHTML = list.map(renderTaskCard).join('');
+            } else {
+                const doneList = tasks.filter(tk => tk.mode === 'done');
+                if (!doneList.length) {
+                    container.innerHTML = `<p style="text-align:center; color:var(--muted); margin-top:30px;">${t('emptyList')}</p>`;
+                    return;
+                }
+                const todayISO = getTodayISO();
+                const yesterdayISO = getYesterdayISO();
+
+                const groups = { today: [], yesterday: [], earlier: [] };
+                doneList.forEach(item => {
+                    if (item.doneDateISO === todayISO) groups.today.push(item);
+                    else if (item.doneDateISO === yesterdayISO) groups.yesterday.push(item);
+                    else groups.earlier.push(item);
+                });
+
+                let html = '';
+                if (groups.today.length) html += `<div class="date-group-title">${t('groupToday')} (${groups.today.length})</div>` + groups.today.map(renderTaskCard).join('');
+                if (groups.yesterday.length) html += `<div class="date-group-title">${t('groupYesterday')} (${groups.yesterday.length})</div>` + groups.yesterday.map(renderTaskCard).join('');
+                if (groups.earlier.length) html += `<div class="date-group-title">${t('groupEarlier')} (${groups.earlier.length})</div>` + groups.earlier.map(renderTaskCard).join('');
+                container.innerHTML = html;
+            }
+        }
+
+        // --- 8. ТАЙМЕР ПОМОДОРО (ЧИСТАЯ СБОРКА) ---
+        let timerState = {
+            phase: 'work',
+            currentCycle: 1,
+            totalCycles: 4,
+            workSeconds: 25 * 60,
+            breakSeconds: 5 * 60,
+            secondsLeft: 25 * 60,
+            isRunning: false,
+            isRinging: false,
+            intervalId: null,
+            ringIntervalId: null
+        };
+
+        let audioCtx = null;
+
+        function renderTimerTaskSelector() {
+            const sel = document.getElementById('timerTaskSelect');
+            if (!sel) return;
+            const currentVal = sel.value;
+            const todoList = tasks.filter(tk => tk.mode === 'todo');
+            sel.innerHTML = `<option value="">${t('timerNoTask')}</option>` +
+                todoList.map(tk => `<option value="${tk.id}">${tk.title}</option>`).join('');
+            if (todoList.some(tk => String(tk.id) === currentVal)) {
+                sel.value = currentVal;
+            }
+        }
+
+        function playDuckAlarm() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                [0, 0.22].forEach(offset => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(660, now + offset);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + offset + 0.14);
+                    gain.gain.setValueAtTime(0.3, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.18);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.19);
+                });
+            } catch (e) {}
+            if (navigator.vibrate) {
+                try { navigator.vibrate([300, 150, 300]); } catch (e) {}
+            }
+        }
+
+        function startAlarmLoop() {
+            stopAlarmLoop();
+            playDuckAlarm();
+            timerState.ringIntervalId = setInterval(playDuckAlarm, 1800);
+        }
+
+        function stopAlarmLoop() {
+            if (timerState.ringIntervalId) {
+                clearInterval(timerState.ringIntervalId);
+                timerState.ringIntervalId = null;
+            }
+            if (navigator.vibrate) {
+                try { navigator.vibrate(0); } catch (e) {}
+            }
+        }
+
+        function syncTimerSettings() {
+            if (timerState.isRunning || timerState.isRinging) return;
+            const wMin = Math.max(0, parseInt(document.getElementById('workMins').value) || 0);
+            const wSec = Math.max(0, Math.min(59, parseInt(document.getElementById('workSecs').value) || 0));
+            const bMin = Math.max(0, parseInt(document.getElementById('breakMins').value) || 0);
+            const bSec = Math.max(0, Math.min(59, parseInt(document.getElementById('breakSecs').value) || 0));
+            const c = Math.max(1, parseInt(document.getElementById('totalCycles').value) || 4);
+
+            timerState.workSeconds = Math.max(1, wMin * 60 + wSec);
+            timerState.breakSeconds = Math.max(1, bMin * 60 + bSec);
+            timerState.totalCycles = c;
+            timerState.currentCycle = 1;
+            timerState.phase = 'work';
+            timerState.secondsLeft = timerState.workSeconds;
+            renderTimerUI();
+        }
+
+        function toggleTimer() {
+            if (timerState.isRinging) return;
+            document.getElementById('timerCompleteTaskBox').style.display = 'none';
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) {}
+
+            if (timerState.intervalId) {
+                clearInterval(timerState.intervalId);
+                timerState.intervalId = null;
+            }
+
+            if (timerState.isRunning) {
+                timerState.isRunning = false;
+            } else {
+                if (timerState.secondsLeft <= 0) syncTimerSettings();
+                timerState.isRunning = true;
+                timerState.intervalId = setInterval(timerTick, 1000);
+            }
+            renderTimerUI();
+        }
+
+        function timerTick() {
+            if (timerState.isRinging) return;
+
+            if (timerState.secondsLeft > 0) {
+                timerState.secondsLeft--;
+                renderTimerUI();
+            } else {
+                clearInterval(timerState.intervalId);
+                timerState.intervalId = null;
+                timerState.isRunning = false;
+                timerState.isRinging = true;
+                startAlarmLoop();
+                renderTimerUI();
+            }
+        }
+
+        function acknowledgeRing() {
+            stopAlarmLoop();
+            if (timerState.intervalId) {
+                clearInterval(timerState.intervalId);
+                timerState.intervalId = null;
+            }
+            timerState.isRinging = false;
+
+            if (timerState.phase === 'work') {
+                if (timerState.currentCycle >= timerState.totalCycles) {
+                    const selectedTaskId = document.getElementById('timerTaskSelect').value;
+                    resetTimer();
+                    document.getElementById('timerPhaseLabel').textContent = t('timerAllDone');
+
+                    if (selectedTaskId) {
+                        const tk = tasks.find(item => String(item.id) === selectedTaskId);
+                        if (tk) {
+                            document.getElementById('timerCompleteTaskText').textContent = t('timerAskDone').replace('{task}', tk.title);
+                            document.getElementById('timerCompleteTaskBox').style.display = 'block';
+                        }
+                    }
+                    return;
+                }
+                timerState.phase = 'break';
+                timerState.secondsLeft = timerState.breakSeconds;
+                timerState.isRunning = true;
+                timerState.intervalId = setInterval(timerTick, 1000);
+            } else {
+                timerState.currentCycle++;
+                timerState.phase = 'work';
+                timerState.secondsLeft = timerState.workSeconds;
+                timerState.isRunning = true;
+                timerState.intervalId = setInterval(timerTick, 1000);
+            }
+            renderTimerUI();
+        }
+
+        function completeTimerTask() {
+            const selectedTaskId = Number(document.getElementById('timerTaskSelect').value);
+            dismissTimerTaskBox();
+            if (selectedTaskId) completeItem(selectedTaskId);
+        }
+
+        function dismissTimerTaskBox() {
+            document.getElementById('timerCompleteTaskBox').style.display = 'none';
+        }
+
+        function resetTimer() {
+            if (timerState.intervalId) {
+                clearInterval(timerState.intervalId);
+                timerState.intervalId = null;
+            }
+            stopAlarmLoop();
+            timerState.isRunning = false;
+            timerState.isRinging = false;
+            timerState.phase = 'work';
+            timerState.currentCycle = 1;
+            syncTimerSettings();
+        }
+
+        function renderTimerUI() {
+            const mins = String(Math.floor(timerState.secondsLeft / 60)).padStart(2, '0');
+            const secs = String(timerState.secondsLeft % 60).padStart(2, '0');
+            document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
+
+            const duck = document.getElementById('duckEmoji');
+            const phaseLabel = document.getElementById('timerPhaseLabel');
+            const ringBox = document.getElementById('ringAlertBox');
+            const ringText = document.getElementById('ringAlertText');
+            const ringBtn = document.getElementById('ringConfirmBtn');
+            const mainBtn = document.getElementById('timerMainBtn');
+
+            duck.className = 'duck-emoji';
+            if (timerState.isRinging) duck.classList.add('duck-ringing');
+            else if (timerState.isRunning) duck.classList.add('duck-working');
+
+            if (timerState.phase === 'work') {
+                phaseLabel.className = 'timer-status';
+                phaseLabel.textContent = t('timerWorkPhase')
+                    .replace('{c}', timerState.currentCycle)
+                    .replace('{t}', timerState.totalCycles);
+            } else {
+                phaseLabel.className = 'timer-status break-mode';
+                phaseLabel.textContent = t('timerBreakPhase').replace('{c}', timerState.currentCycle);
+            }
+
+            if (timerState.isRinging) {
+                ringBox.style.display = 'block';
+                if (timerState.phase === 'work') {
+                    if (timerState.currentCycle >= timerState.totalCycles) {
+                        ringText.textContent = t('ringFinalEnd');
+                        ringBtn.textContent = t('btnFinishSession');
+                    } else {
+                        ringText.textContent = t('ringWorkEnd');
+                        ringBtn.textContent = t('btnToBreak');
+                    }
+                } else {
+                    ringText.textContent = t('ringBreakEnd');
+                    ringBtn.textContent = t('btnNextCycle').replace('{c}', timerState.currentCycle + 1);
+                }
+            } else {
+                ringBox.style.display = 'none';
+            }
+
+            mainBtn.textContent = timerState.isRunning ? t('btnPause') : t('btnStart');
+            const inputsDisabled = timerState.isRunning || timerState.isRinging;
+            ['workMins', 'workSecs', 'breakMins', 'breakSecs', 'totalCycles', 'timerTaskSelect'].forEach(id => {
+                document.getElementById(id).disabled = inputsDisabled;
+            });
+
+            let dotsHtml = '';
+            for (let i = 1; i <= timerState.totalCycles; i++) {
+                let cls = 'cycle-dot';
+                if (i < timerState.currentCycle || (i === timerState.currentCycle && timerState.phase === 'break')) cls += ' done';
+                else if (i === timerState.currentCycle) cls += ' current';
+                dotsHtml += `<div class="${cls}"></div>`;
+            }
+            document.getElementById('cycleDots').innerHTML = dotsHtml;
+        }
+
+        // --- 9. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАПУСКЕ ---
+        selectTheme(activeThemeId);
+        applyTranslations();
+        renderGoalSelectors();
+        renderRepeatDetails('repeatDetails', 'exactDate', 'yearlyDate', false);
+        renderList();
+        renderTimerTaskSelector();
+        renderTimerUI();
+        updateProductivityStats();
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>
