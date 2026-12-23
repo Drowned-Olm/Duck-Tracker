@@ -310,15 +310,15 @@
                 </div>
             </div>
 
-            <div class="row" id="timerMainControls" style="margin-top: 14px;">
-                <button class="primary" id="timerStartBtn" onclick="toggleTimer()">Старт</button>
-                <button class="secondary-btn" id="timerResetBtn" onclick="resetTimer()" style="width: auto; padding: 0 18px; margin-bottom: 0;">↺</button>
+            <div id="ringAlertBox" class="ring-alert">
+                <div id="ringAlertText" style="font-weight: 700; margin-bottom: 10px;">Время вышло!</div>
+                <button id="ringConfirmBtn" class="primary" onclick="acknowledgeRing()" style="background: var(--danger); color: #fff;">Понял, дальше!</button>
             </div>
-            <button class="primary" id="timerAckBtn" onclick="acknowledgeTimerAlarm()" style="display: none; margin-top: 14px; background: var(--danger); color: #fff; font-size: 17px;">
-                🔔 Принять и продолжить
-            </button>
 
-        </div>
+            <div class="row" id="timerControls" style="margin-top: 14px;">
+                <button id="timerMainBtn" class="primary" onclick="toggleTimer()" data-i18n="btnStart">Старт</button>
+                <button class="secondary-btn" onclick="resetTimer()" data-i18n="btnReset">Сброс</button>
+            </div>
     </div>
 
     <!-- Общий затемняющий фон для боковых меню -->
@@ -1787,15 +1787,25 @@
                 timerState.isRinging = true;
                 startAlarmLoop();
 
-                if (Notification.permission === 'granted') {
-                    const msg = timerState.phase === 'work'
-                        ? (timerState.currentCycle >= timerState.totalCycles ? t('ringFinalEnd') : t('ringWorkEnd'))
-                        : t('ringBreakEnd');
-                    new Notification(t('notifTimerTitle'), { body: msg });
-                }
+                try {
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        const msg = timerState.phase === 'work'
+                            ? (timerState.currentCycle >= timerState.totalCycles ? t('ringFinalEnd') : t('ringWorkEnd'))
+                            : t('ringBreakEnd');
+                        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+                            navigator.serviceWorker.ready.then(reg => {
+                                reg.showNotification(t('notifTimerTitle'), { body: msg, vibrate: [300, 150, 300] });
+                            });
+                        } else {
+                            new Notification(t('notifTimerTitle'), { body: msg });
+                        }
+                    }
+                } catch (e) {}
+
                 renderTimerUI();
             }
         }
+
 
         function acknowledgeRing() {
             stopAlarmLoop();
