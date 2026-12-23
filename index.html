@@ -890,40 +890,36 @@
         const PRESET_THEMES = {
             dark: {
                 name: 'Тёмная',
-                swatches: ['#121218', '#1e1e28', '#6c5ce7', '#00b894'],
-                vars: { bg: '#121218', card: '#1e1e28', inputBg: '#2a2a38', border: '#3a3a4a', text: '#f0f0f5', muted: '#8e8e9e', accent: '#6c5ce7', accentText: '#ffffff', done: '#00b894', doneText: '#121218' }
+                swatches: ['#010101', '#1f150c', '#422c15', '#e1dcc9'],
+                vars: { bg: '#010101', card: '#1f150c', inputBg: '#2e2012', border: '#422c15', text: '#e1dcc9', muted: '#a89f88', accent: '#c99856', accentText: '#010101', done: '#7ca376', doneText: '#010101' }
             },
             light: {
                 name: 'Светлая',
-                swatches: ['#f4f6f9', '#ffffff', '#6c5ce7', '#00b894'],
-                vars: { bg: '#f4f6f9', card: '#ffffff', inputBg: '#eef1f5', border: '#dce1e8', text: '#1e2029', muted: '#6e7585', accent: '#6c5ce7', accentText: '#ffffff', done: '#00b894', doneText: '#ffffff' }
+                swatches: ['#fbefef', '#ffe4e3', '#f5cbcc', '#c4b3d3'],
+                vars: { bg: '#fbefef', card: '#ffffff', inputBg: '#ffe4e3', border: '#f5cbcc', text: '#3d314a', muted: '#8a7a99', accent: '#b399c7', accentText: '#ffffff', done: '#e39698', doneText: '#ffffff' }
             },
-            scandiBlue: {
-                name: 'Сканди синий',
-                swatches: ['#edf2f8', '#9eb8db', '#396294', '#163156'],
-                vars: { bg: '#edf2f8', card: '#ffffff', inputBg: '#e1e9f4', border: '#9eb8db', text: '#163156', muted: '#4f719c', accent: '#396294', accentText: '#ffffff', done: '#163156', doneText: '#ffffff' }
+            neon: {
+                name: 'Неон',
+                swatches: ['#15406b', '#f55253', '#fdb03a', '#f6f54d'],
+                vars: { bg: '#0f2d4c', card: '#15406b', inputBg: '#1c5185', border: '#2a6aa8', text: '#f6f54d', muted: '#a3c4e6', accent: '#f55253', accentText: '#ffffff', done: '#fdb03a', doneText: '#15406b' }
             },
-            softPeach: {
-                name: 'Нежный персик',
-                swatches: ['#f8e9e4', '#e5b2a6', '#e08981', '#e8a298'],
-                vars: { bg: '#f8e9e4', card: '#ffffff', inputBg: '#f3ddd6', border: '#e5b2a6', text: '#4a2c2a', muted: '#8f635e', accent: '#e08981', accentText: '#ffffff', done: '#b5655d', doneText: '#ffffff' }
+            retro: {
+                name: 'Ретро',
+                swatches: ['#efe9dd', '#76acae', '#313a43', '#fe5722'],
+                vars: { bg: '#efe9dd', card: '#faf7f0', inputBg: '#e3dccd', border: '#76acae', text: '#313a43', muted: '#5c6b73', accent: '#fe5722', accentText: '#ffffff', done: '#76acae', doneText: '#ffffff' }
             },
-            mintCoral: {
-                name: 'Mint & Coral',
-                swatches: ['#f7a8ab', '#f9dfe0', '#9ec8c8', '#639898'],
-                vars: { bg: '#f9dfe0', card: '#ffffff', inputBg: '#f3e5e6', border: '#9ec8c8', text: '#264343', muted: '#639898', accent: '#f7a8ab', accentText: '#264343', done: '#639898', doneText: '#ffffff' }
+            warm: {
+                name: 'Тёплая',
+                swatches: ['#e3852e', '#f7c758', '#feed91', '#ade0f3'],
+                vars: { bg: '#feed91', card: '#fff9d6', inputBg: '#fce37c', border: '#f7c758', text: '#4a2b0d', muted: '#8f5a24', accent: '#e3852e', accentText: '#ffffff', done: '#5ba8c7', doneText: '#ffffff' }
             },
-            graphiteGold: {
-                name: 'Графит и золото',
-                swatches: ['#4a4a4a', '#a1a1a1', '#d8a328', '#e5e5e5'],
-                vars: { bg: '#2b2b2b', card: '#3c3c3c', inputBg: '#4a4a4a', border: '#666666', text: '#e5e5e5', muted: '#a1a1a1', accent: '#d8a328', accentText: '#1e1e1e', done: '#8eb84e', doneText: '#1e1e1e' }
-            },
-            nightCoral: {
-                name: 'Ночной коралл',
-                swatches: ['#2b2e33', '#3c4047', '#e68c82', '#3f6c68'],
-                vars: { bg: '#22252a', card: '#2b2e33', inputBg: '#3c4047', border: '#4e535c', text: '#f0f2f5', muted: '#9aa0aa', accent: '#e68c82', accentText: '#1e2024', done: '#3f6c68', doneText: '#ffffff' }
+            cold: {
+                name: 'Холодная',
+                swatches: ['#ffb997', '#f67e7d', '#843c64', '#0c032e'],
+                vars: { bg: '#0c032e', card: '#1b0b42', inputBg: '#2b1354', border: '#843c64', text: '#ffb997', muted: '#c78a9c', accent: '#f67e7d', accentText: '#0c032e', done: '#843c64', doneText: '#ffb997' }
             }
         };
+
 
         let activeThemeId = localStorage.getItem('my_theme_id') || 'dark';
         let customThemeVars = JSON.parse(localStorage.getItem('my_custom_theme') || 'null');
